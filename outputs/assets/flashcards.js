@@ -5,6 +5,7 @@ const formatted=document.getElementById('formatted');
 const supported=new Set(["\u0000","\r"," ","!","\"","#","$","%","&","'","(",")","*","+",",","-",".","/","0","1","2","3","4","5","6","7","8","9",":",";","<","=",">","?","@","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","[","\\","]","^","_","`","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","{","|","}","~"," ","¤","§","©","ª","«","®","°","²","´","µ","¶","»","¼","½","¾","Ä","Ô","Õ","Ö","Ø","Ù","Û","Ü","Ý","ß","à","á","ä","æ","ç","è","é","ê","í","ï","ó","õ","ö","ø","ú","ü","—","‘","’","‚","“","”","„","†","•","…","‰","€"]);let canvases=[],ready=false;
 const cardSet=document.getElementById('card-set');
 const pictureCase=document.getElementById('picture-case');
+const showPictures=document.getElementById('show-pictures');
 const silentHShow=document.getElementById('silent-h-show');
 function pairedLabel(upper,lower){return upper+' '+lower+(lower==='s'?' ſ':'')}
 function pictureLabel(card){
@@ -29,13 +30,15 @@ function encodeCard(word){
 }
 pictureCase.addEventListener('change',render);
 silentHShow.addEventListener('change',render);
+const readerDecks={
+ alphabet:[...'abcdefghijklmnopqrstuvwxyz'].map(key=>({key,forms:[key,key.toUpperCase()]})),
+ sounds:Object.entries(readerCards).map(([key,forms])=>({key,forms}))
+};
 const pictureDecks=new Map();
 function pictureDeck(kind){
  if(pictureDecks.has(kind))return pictureDecks.get(kind);
- const alphabet=kind==='alphabet';
- const entries=alphabet?[...'abcdefghijklmnopqrstuvwxyz'].map(k=>[k,[k,k.toUpperCase()]]):Object.entries(readerCards);
- const folder=alphabet?'alphabet-reader':'doppellaute-reader';
- const pending=Promise.all(entries.map(async ([key,forms])=>{
+ const folder=kind==='alphabet'?'alphabet-reader':'doppellaute-reader';
+ const pending=Promise.all(readerDecks[kind].map(async ({key,forms})=>{
   const image=new Image();
   image.src=readerPictures[folder+'/'+key];
   await image.decode();
@@ -50,16 +53,17 @@ let selection=0;
 async function selectDeck(){
  const revision=++selection;
  const kind=cardSet.value;
+ const readerDeck=readerDecks[kind];
+ document.getElementById('show-pictures-control').hidden=!readerDeck;
  document.getElementById('picture-case-control').hidden=kind!=='alphabet';
  document.getElementById('color-choices').hidden=kind!=='colors';
  document.getElementById('silent-h-control').hidden=kind!=='silent-h';
  const custom=kind==='words';
  document.getElementById('word-controls').hidden=!custom;
  document.getElementById('formatted-label').hidden=!custom||style.value!=='fraktur';
- deck=[];
+ deck=readerDeck&&!showPictures.checked?readerDeck:[];
  render();
- if(custom||kind==='silent-h')return;
- if(kind==='colors'){deck=selectedColors();render();return;}
+ if(!readerDeck||!showPictures.checked)return;
  try{
   const loaded=await pictureDeck(kind);
   if(revision!==selection)return;
@@ -68,14 +72,16 @@ async function selectDeck(){
  }catch{if(revision===selection)error.textContent='Could not load the reader pictures. Reopen the page to try again.'}
 }
 cardSet.addEventListener('change',selectDeck);
+showPictures.addEventListener('change',selectDeck);
 function render(){
 if(!ready)return;
 pages.replaceChildren();canvases=[];error.textContent='';
 const kind=cardSet.value;
-const illustrated=['colors','alphabet','sounds'].includes(kind);
+const readerDeck=readerDecks[kind];
+const illustrated=kind==='colors'||Boolean(readerDeck&&showPictures.checked);
 const cards=kind==='colors'?selectedColors():kind==='alphabet' && pictureCase.value==='lower'
  ?withLongS(deck,card=>card.forms[0]==='s',card=>({forms:['ſ','S'],image:card.image})):deck;
-const list=kind==='silent-h'?silentHDecks[silentHShow.value]:illustrated?cards.map(pictureLabel)
+const list=kind==='silent-h'?silentHDecks[silentHShow.value]:kind==='colors'||readerDeck?cards.map(pictureLabel)
  :words.value.split(/\r?\n/).map(s=>s.trim().normalize('NFC')).filter(Boolean);
 save.disabled=true;if(!list.length){status.textContent=kind==='colors'?'Choose at least one color.':illustrated?'Loading pictures…':'Add words to create cards.';return}if(list.length>300){error.textContent='Please use up to 300 cards at a time.';return}const handschrift=style.value==='Handschrift',script=style.value==='script',fraktur=style.value==='fraktur',pt=Math.max(16,Math.min(160,Number(size.value)||64)),converted=list.map(w=>kind==='sounds'&&w==='_st'?'st':w).map(encodeCard);if(script||fraktur||handschrift){const missing=[...new Set(converted.join('').split('').filter(c=>!(handschrift?new Set(Object.keys(handschriftWidths)):fraktur?frakturSupported:supported).has(c)))];if(missing.length){error.textContent='This font does not include: '+missing.join(' ')+'. Use Print or change these characters.';return}}
 let fitted=0;

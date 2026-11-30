@@ -104,5 +104,5 @@ window.GermanWord = (() => {
   });
  }
 
- return {create};
+ return {create, fontName: family => installedFonts[family] || 'Arial'};
 })();

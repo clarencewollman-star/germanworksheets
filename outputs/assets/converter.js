@@ -128,17 +128,24 @@ copy.addEventListener('click',async()=>{
   try{copied=document.execCommand('copy')}catch{}
  }
  copyStatus.textContent=!copied?'Text selected. Press Ctrl+C to copy.':
-  alternating()?'Copied as plain text. Use Save PDF or Save Word to keep both fonts.':'Copied.';
+  alternating()?'Copied as plain text. Use Save PDF, Word, or PowerPoint to keep both fonts.':'Copied.';
 });
 const layoutControl=id=>document.getElementById(id);
 const printPages=layoutControl('print-pages');
 const saveWord=layoutControl('save-word');
+const savePowerPoint=layoutControl('save-powerpoint');
+const fileNameField=layoutControl('export-filename');
+const defaultTitle=fileNameField.defaultValue;
 let canSharePDF=false;
 const sizeField=layoutControl('print-size');
-const pdfName='German text.pdf';
-let shareFile=null, shareTimer;
+let shareBlob=null, shareTimer;
+function exportTitle(){
+ const title=fileNameField.value.trim().replace(/\.(?:pdf|docx|pptx)$/i,'')
+  .replace(/[<>:"/\\|?*\x00-\x1f\x7f]/g,'').trim().replace(/[. ]+$/g,'') || defaultTitle;
+ return /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(title)?'_'+title:title;
+}
 try{
- canSharePDF=GermanPDF.canShareFile(new File([],pdfName,{type:'application/pdf'}));
+ canSharePDF=GermanPDF.canShareFile(new File([],defaultTitle+'.pdf',{type:'application/pdf'}));
 }catch{canSharePDF=false}
 function makePreviewPDF(){
  return GermanPDF.fromSVG([...preview.children],pageWidth,pageHeight).then(pages=>GermanPDF.fromPages(pages));
@@ -153,9 +160,11 @@ function pageSettings(){
  };
 }
 let layoutRevision=0, pageWidth, pageHeight;
+let powerPointPages=[], exportingPowerPoint=false;
 async function scheduleLayout(){
  const revision=++layoutRevision;
- printPages.disabled=true;shareFile=null;clearTimeout(shareTimer);
+ printPages.disabled=true;shareBlob=null;clearTimeout(shareTimer);
+ savePowerPoint.disabled=true;powerPointPages=[];
  const sourceLines=fontLines(output.value);
  const families=new Set(sourceLines.map(item=>item.family));
  const {size,landscape,columns,keepVerse,redVowels}=pageSettings();
@@ -169,13 +178,16 @@ async function scheduleLayout(){
  ctx.fontKerning='none';
  const ns='http://www.w3.org/2000/svg';
  preview.replaceChildren();
- let sheet,column=columns-1,row=capacity;
+ const slides=[];
+ let sheet,slide,column=columns-1,row=capacity;
  function advance(){
   column=(column+1)%columns;row=0;
   if(column===0){
    sheet=document.createElementNS(ns,'svg');
    sheet.setAttribute('viewBox','0 0 '+pageWidth+' '+pageHeight);
    preview.appendChild(sheet);
+   slide=[];
+   slides.push(slide);
   }
  }
  function wrap(line){
@@ -202,15 +214,19 @@ async function scheduleLayout(){
   for(const {text:line,family} of lines){
    if(row>=capacity)advance();
    ctx.font=size+'px '+family;
+   const x=margin+column*(width+gap),y=margin+row*lineHeight+size;
+   const runs=redVowels?vowelRuns(line,family):[{text:line,red:false}];
+   const metrics=ctx.measureText(line);
+   slide.push({x,y,width,family,size,runs,ascent:metrics.fontBoundingBoxAscent??size,height:lineHeight});
    const node=document.createElementNS(ns,'text');
-   for(const [key,value] of Object.entries({x:margin+column*(width+gap),y:margin+row*lineHeight+size,'font-size':size,'font-family':family,'font-kerning':'none',fill:'black'}))node.setAttribute(key,value);
+   for(const [key,value] of Object.entries({x,y,'font-size':size,'font-family':family,'font-kerning':'none',fill:'black'}))node.setAttribute(key,value);
    if(redVowels){
     let prefix='';
-    for(const run of vowelRuns(line,family)){
+    for(const run of runs){
      const part=node.cloneNode(false);
      // SVG otherwise drops spaces at the start or end of each colored run.
      part.style.whiteSpace='pre';
-     part.setAttribute('x',margin+column*(width+gap)+ctx.measureText(prefix).width);
+     part.setAttribute('x',x+ctx.measureText(prefix).width);
      part.setAttribute('fill',run.red?'#c82020':'black');
      part.textContent=run.text;sheet.appendChild(part);prefix+=run.text;
     }
@@ -230,8 +246,16 @@ async function scheduleLayout(){
    footer.setAttribute('fill','#444');
    footer.textContent=(index+1)+' / '+pages.length;
    page.appendChild(footer);
+   ctx.font='10px Arial';
+   slides[index].push({
+    x:pageWidth-2*margin,y:pageHeight-margin/2,width:margin,
+    family:'Arial',size:10,ascent:ctx.measureText(footer.textContent).fontBoundingBoxAscent??10,height:15,
+    align:'right',color:'444444',runs:[{text:footer.textContent,red:false}]
+   });
   });
  }
+ powerPointPages=slides;
+ savePowerPoint.disabled=exportingPowerPoint||!slides.length;
  printPages.disabled=!pages.length;
  if(canSharePDF && !printPages.disabled){
   printPages.disabled=true;
@@ -239,7 +263,7 @@ async function scheduleLayout(){
    try{
     const blob=await makePreviewPDF();
     if(revision!==layoutRevision)return;
-    shareFile=new File([blob],pdfName,{type:'application/pdf'});
+    shareBlob=blob;
     printPages.disabled=false;
    }catch{if(revision===layoutRevision)printPages.disabled=false}
   },200);
@@ -261,8 +285,10 @@ sizeField.addEventListener('change',()=>{
  if(size!==lastSize){lastSize=size;scheduleLayout()}
 });
 printPages.addEventListener('click',async()=>{
+ const name=exportTitle()+'.pdf';
  try{
-  await GermanPDF.download(shareFile||await makePreviewPDF(),pdfName);
+  const blob=shareBlob||await makePreviewPDF();
+  await GermanPDF.download(new File([blob],name,{type:blob.type}),name);
  }catch(error){status.textContent='Could not create the PDF. '+error.message}
 });
 saveWord.addEventListener('click',async()=>{
@@ -274,9 +300,26 @@ saveWord.addEventListener('click',async()=>{
  if(!verses.length)return;
  try{
   const blob=GermanWord.create(verses,options);
-  const name='German text.docx';
+  const name=exportTitle()+'.docx';
   await GermanPDF.download(new File([blob],name,{type:blob.type}),name);
   status.textContent=direction.value==='encode'?'Word uses installed fonts. Downloads are under Font tools.':'';
  }catch(error){status.textContent='Could not create the Word document. '+error.message}
+});
+savePowerPoint.addEventListener('click',async()=>{
+ if(exportingPowerPoint||!powerPointPages.length)return;
+ exportingPowerPoint=true;
+ savePowerPoint.disabled=true;
+ const title=exportTitle();
+ try{
+  const blob=await GermanPowerPoint.create(powerPointPages,pageWidth,pageHeight,title);
+  const name=title+'.pptx';
+  await GermanPDF.download(new File([blob],name,{type:blob.type}),name);
+  status.textContent=direction.value==='encode'?'PowerPoint uses installed fonts. Downloads are under Font tools.':'';
+ }catch(error){
+  status.textContent='Could not create the PowerPoint presentation. '+error.message;
+ }finally{
+  exportingPowerPoint=false;
+  savePowerPoint.disabled=!powerPointPages.length;
+ }
 });
 runConversion();

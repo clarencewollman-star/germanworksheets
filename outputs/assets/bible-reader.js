@@ -28,7 +28,9 @@
  const projectorLineCount = document.getElementById('bible-projector-line-count');
  const fullscreenButton = document.getElementById('bible-projector-fullscreen');
  const selectionActions = document.getElementById('bible-selection-actions');
+ const selectionSummary = document.getElementById('bible-selection-summary');
  const selectionStatus = document.getElementById('bible-selection-status');
+ const exportNumbers = document.getElementById('bible-export-numbers');
  const status = document.getElementById('bible-status');
  const previous = document.getElementById('bible-prev');
  const next = document.getElementById('bible-next');
@@ -44,8 +46,8 @@
  let request = 0;
  let verseRows = [];
  const clickedVerses = new Set();
- let selectedPassage = '';
- let selectedVerseIndex;
+ let selectedRows = [];
+ let selectionAnchor = null;
  let projection;
  let readerRange;
 
@@ -93,16 +95,23 @@
    first = next;
   }
   const reference = currentBook.name + ' ' + currentChapter + ':' + references.join(',');
-  return [...rows.map(row => row.text), reference].join('\n');
+  const lines = rows.map(row => exportNumbers.checked ? row.number + ' ' + row.text : row.text);
+  return [...lines, reference].join('\n');
+ }
+
+ function updateSelectionSummary() {
+  const count = selectedRows.length;
+  const summary = count ? count + (count === 1 ? ' verse selected' : ' verses selected') : '';
+  if (summary !== selectionSummary.textContent) selectionSummary.textContent = summary;
  }
 
  function updateSelection(rows) {
-  selectedVerseIndex = rows[0]?.index;
-  const text = formatPassage(rows);
-  if (text === selectedPassage) return;
-  selectedPassage = text;
-  selectionActions.hidden = !text;
-  selectionStatus.textContent = '';
+  const changed = rows.length !== selectedRows.length || rows.some((row, index) =>
+   row.index !== selectedRows[index].index || row.text !== selectedRows[index].text);
+  selectedRows = rows;
+  selectionActions.hidden = !rows.length;
+  updateSelectionSummary();
+  if (changed) selectionStatus.textContent = '';
  }
 
  function markVerse(index, selected) {
@@ -115,6 +124,23 @@
 
  function clearClickedVerses() {
   for (const index of clickedVerses) markVerse(index, false);
+  selectionAnchor = null;
+ }
+
+ function selectVerse(index) {
+  if (selectionAnchor === index && clickedVerses.size === 1) {
+   clearClickedVerses();
+   return;
+  }
+  selectionAnchor ??= index;
+  const start = Math.min(selectionAnchor, index);
+  const end = Math.max(selectionAnchor, index);
+  for (const selected of clickedVerses) {
+   if (selected < start || selected > end) markVerse(selected, false);
+  }
+  for (let selected = start; selected <= end; selected++) {
+   if (!clickedVerses.has(selected)) markVerse(selected, true);
+  }
  }
 
  function updateReaderSelection() {
@@ -126,12 +152,15 @@
  }
 
  document.addEventListener('selectionchange', updateReaderSelection);
- for (const button of [copyButton, worksheetButton, converterButton, projectButton]) {
-  button.addEventListener('pointerdown', event => {
-   // Keep the browser's text selection when using one of its actions.
-   if (selectedPassage) event.preventDefault();
-  });
- }
+ selectionActions.addEventListener('pointerdown', event => {
+  // Keep the browser's text selection when using one of its actions or options.
+  if (selectedRows.length && event.target.closest('button, label, input')) event.preventDefault();
+ });
+ verses.addEventListener('mousedown', event => {
+  // Shift-click extends the verse selection instead of creating a text highlight.
+  if (selectionAnchor !== null && event.shiftKey && event.target.closest('.bibel-verse-number, .bibel-verse-text')) event.preventDefault();
+ });
+ exportNumbers.addEventListener('change', () => { selectionStatus.textContent = ''; });
 
  document.addEventListener('click', event => {
   if (event.target.closest('dialog, #bible-selection-actions, .bibel-verse-number, .bibel-verse-text')) return;
@@ -140,7 +169,7 @@
   updateSelection([]);
  });
  document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !selectedPassage || picker.open || projector.open) return;
+  if (event.key !== 'Escape' || !selectedRows.length || picker.open || projector.open) return;
   window.getSelection().removeAllRanges();
   clearClickedVerses();
   updateSelection([]);
@@ -149,16 +178,16 @@
  document.addEventListener('copy', event => {
   const selection = window.getSelection();
   const withinPassage = verses.contains(selection?.anchorNode) && verses.contains(selection?.focusNode);
-  const typing = document.activeElement?.matches('input, textarea, [contenteditable]');
+  const typing = document.activeElement?.matches('input:not([type="checkbox"]), textarea, [contenteditable]');
   const passage = withinPassage && !selection.isCollapsed ? formatPassage(readSelection(selection))
-   : clickedVerses.size && selection?.isCollapsed && !typing ? selectedPassage : '';
+   : clickedVerses.size && selection?.isCollapsed && !typing ? formatPassage(selectedRows) : '';
   if (!passage || !event.clipboardData) return;
   event.clipboardData.setData('text/plain', passage);
   event.preventDefault();
  });
 
  copyButton.addEventListener('click', async () => {
-  const text = selectedPassage;
+  const text = formatPassage(selectedRows);
   if (!text) return;
   const revision = request;
   try {
@@ -185,11 +214,12 @@
     return;
    }
   }
-  if (revision === request && text === selectedPassage) selectionStatus.textContent = 'Text copied.';
+  if (revision === request && text === formatPassage(selectedRows)) selectionStatus.textContent = 'Text copied.';
  });
 
  function openTool(page) {
-  if (selectedPassage) location.assign(page + '#bible-text=' + encodeURIComponent(selectedPassage));
+  const text = formatPassage(selectedRows);
+  if (text) location.assign(page + '#bible-text=' + encodeURIComponent(text));
  }
  worksheetButton.addEventListener('click', () => openTool('handwriting-worksheet-generator.html'));
  converterButton.addEventListener('click', () => openTool('text-converter.html'));
@@ -407,10 +437,11 @@
 
  projectButton.addEventListener('click', () => {
   const rows = books.get(currentBook.id)?.[currentChapter];
-  if (!rows?.[selectedVerseIndex] || projector.open) return;
+  const index = selectedRows[0]?.index;
+  if (!rows?.[index] || projector.open) return;
   const selection = window.getSelection();
   readerRange = selection.isCollapsed ? null : selection.getRangeAt(0).cloneRange();
-  projection = {book: currentBook, chapter: currentChapter, index: selectedVerseIndex, rows};
+  projection = {book: currentBook, chapter: currentChapter, index, rows};
   projector.dataset.font = font.value;
   updateProjectionSize();
   projector.showModal();
@@ -495,7 +526,7 @@
    selection.addRange(readerRange);
    updateSelection(readSelection(selection));
   }
-  if (selectedPassage) projectButton.focus({preventScroll: true});
+  if (selectedRows.length) projectButton.focus({preventScroll: true});
   readerRange = null;
  });
 
@@ -547,7 +578,7 @@
      const numberClicked = event.target === verseNumber;
      if (!numberClicked && (!verseContent.contains(event.target) || !selection.isCollapsed)) return;
      if (!selection.isCollapsed) selection.removeAllRanges();
-     markVerse(index, !clickedVerses.has(index));
+     selectVerse(index);
      updateReaderSelection();
     });
     fragment.append(row);

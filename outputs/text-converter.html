@@ -29,7 +29,8 @@
     #print-size { width: 6em; }
     .converter-preview-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     .converter-preview-bar h2 { margin: 0; }
-    .export-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .export-buttons { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+    .export-filename { flex: 0 1 12rem; min-width: 0; }
     #preview svg { display: block; width: 100%; max-width: 850px; height: auto; background: white; border: 1px solid #aaa; margin: 16px auto; }
     #warning { color: var(--bs-danger-text-emphasis, #922b24); }
   </style>
@@ -131,8 +132,13 @@
     <div class="converter-preview-bar">
       <h2 id="preview-title">Page preview</h2>
       <div class="export-buttons">
+        <div class="export-filename">
+          <label for="export-filename">File name</label>
+          <input id="export-filename" type="text" value="German text" maxlength="120" spellcheck="false">
+        </div>
         <button id="print-pages" class="primary" type="button" disabled>Save PDF</button>
         <button id="save-word" type="button" disabled>Save Word</button>
+        <button id="save-powerpoint" type="button" disabled>Save PowerPoint</button>
       </div>
     </div>
     <p id="warning" class="converter-note" role="alert"></p>
@@ -147,12 +153,14 @@
 <script src="assets/generated/hyphen.a938ccdb0989.js"></script>
 <script src="assets/generated/hyphen-de.c62547beb14d.js"></script>
 <script src="assets/generated/german-syllables.95ed6ff81606.js"></script>
-<script src="assets/generated/word-export.6c0bc49a41cb.js"></script>
-<script src="assets/generated/converter.e02a2a1626d4.js"></script>
+<script src="assets/generated/word-export.bf114fdfb9ea.js"></script>
+<script src="assets/generated/pptxgen.bundle.4fb9eac5cfef.js"></script>
+<script src="assets/generated/powerpoint-export.618480084dfd.js"></script>
+<script src="assets/generated/converter.214e2f6d8cb6.js"></script>
 <script src="assets/generated/bible-passage-import.e02f8f197f34.js" data-input="input"></script>
-<script src="assets/generated/app-shell.c1a81f1b949d.js"></script>
+<script src="assets/generated/app-shell.b9030b218267.js"></script>
 <script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script>
-<script src="assets/generated/version.5043ddf791ec.js"></script>
+<script src="assets/generated/version.a5b5778473b3.js"></script>
 <script src="assets/generated/update-check.3c11939acad8.js"></script>
 <script src="assets/generated/feedback.8f238172d090.js"></script>
 </body>

@@ -132,8 +132,10 @@ document.getElementById('color-choices').addEventListener('change',()=>{remainin
 function changeReview(){
  const numbers=review.value==='numbers',colors=review.value==='colors';
  const silentH=review.value==='silent-h';
+ const sight=review.value==='sight-words';
  silentHShow.closest('label').hidden=!silentH;
  stage.classList.toggle('silent-h',silentH);
+ stage.classList.remove('word-stage');
  document.getElementById('color-order-control').hidden=!colors;
  document.getElementById('color-choices').hidden=!colors;
  stage.classList.toggle('colors',colors);
@@ -141,8 +143,8 @@ function changeReview(){
  document.getElementById('case-label').textContent=syllables?'First letter':'Letters';
  document.getElementById('count-label').textContent=syllables?'Syllables per page':'Letters per page';
  for(const control of document.querySelectorAll('[data-number-control]'))control.hidden=!numbers;
- for(const control of [casing,count])control.closest('label').hidden=numbers||colors||silentH;
- pictures.closest('label').hidden=numbers||colors||syllables||silentH;
+ for(const control of [casing,count])control.closest('label').hidden=numbers||colors||silentH||sight;
+ pictures.closest('label').hidden=numbers||colors||syllables||silentH||sight;
  stage.classList.toggle('numbers',numbers);
  document.getElementById('range-error').hidden=true;
  next.disabled=stage.disabled=false;
@@ -175,9 +177,9 @@ function advance(){
 function updatePictures(){
  const withPictures=showPictures();
  document.getElementById('reveal-option').hidden=!withPictures;
- const action=review.value==='silent-h'
-  ? (silentHShow.value==='words'?'Next word':'Next pattern')
-  : (awaitingReveal()?'Reveal pictures':'Next page');
+ let action=awaitingReveal()?'Reveal pictures':'Next page';
+ if(review.value==='sight-words')action='Next word';
+ if(review.value==='silent-h')action=silentHShow.value==='words'?'Next word':'Next pattern';
  next.textContent=action;
  stage.setAttribute('aria-label',letters.join(', ')+(complete?' — '+stage.dataset.completion:'')+' — '+action);
  stage.classList.toggle('with-pictures',withPictures);
@@ -286,16 +288,18 @@ function nextLetter(){
  const sounds=review.value==='sounds';
  const syllables=review.value==='syllables';
  const silentH=review.value==='silent-h';
+ const sight=review.value==='sight-words';
+ const singleItem=silentH||sight;
  stage.classList.toggle('sounds',sounds||syllables);
- stage.classList.toggle('silent-h-words',silentH&&silentHShow.value==='words');
- stage.dataset.completion=silentH?'✓ Silent h practice complete':syllables?'✓ Syllable practice complete':sounds?'✓ Doppellaute complete':'✓ Alphabet complete';
- const alphabet=silentH?silentHDecks[silentHShow.value]:syllables?practiceSyllables:sounds?Object.keys(readerCards):[...new Set([...pool].map(letter=>letter.toLowerCase()))]
+ stage.classList.toggle('word-stage',sight||(silentH&&silentHShow.value==='words'));
+ stage.dataset.completion=sight?'✓ Sight words complete':silentH?'✓ Silent h practice complete':syllables?'✓ Syllable practice complete':sounds?'✓ Doppellaute complete':'✓ Alphabet complete';
+ const alphabet=sight?sightWords:silentH?silentHDecks[silentHShow.value]:syllables?practiceSyllables:sounds?Object.keys(readerCards):[...new Set([...pool].map(letter=>letter.toLowerCase()))]
   .filter(letter=>!pictures.checked || /^[a-z]$/.test(letter));
  const previous=keys;
  keys=[];
  const choices=alphabet.slice();
  letters=[];
- const pageSize=silentH?1:Number(count.value);
+ const pageSize=singleItem?1:Number(count.value);
  for(let i=0;i<pageSize;i++){
   const unseen=choices.filter(letter=>!seen.has(letter));
   const candidates=unseen.length?unseen:choices;
@@ -306,7 +310,7 @@ function nextLetter(){
   seen.add(key);
   keys.push(key);
   let forms;
-  if(silentH)forms=[key];
+  if(singleItem)forms=[key];
   else if(syllables){
    const capital=key[0].toUpperCase()+key.slice(1);
    forms=casing.value==='mixed'?[key,capital]:[casing.value==='upper'?capital:key];

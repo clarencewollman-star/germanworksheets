@@ -81,13 +81,14 @@ const readerDeck=readerDecks[kind];
 const illustrated=kind==='colors'||Boolean(readerDeck&&showPictures.checked);
 const cards=kind==='colors'?selectedColors():kind==='alphabet' && pictureCase.value==='lower'
  ?withLongS(deck,card=>card.forms[0]==='s',card=>({forms:['ſ','S'],image:card.image})):deck;
-const list=kind==='silent-h'?silentHDecks[silentHShow.value]:kind==='colors'||readerDeck?cards.map(pictureLabel)
- :words.value.split(/\r?\n/).map(s=>s.trim().normalize('NFC')).filter(Boolean);
+const presetWords={'silent-h':silentHDecks[silentHShow.value],'sight-words':sightWords}[kind];
+const list=presetWords??(kind==='colors'||readerDeck?cards.map(pictureLabel)
+ :words.value.split(/\r?\n/).map(s=>s.trim().normalize('NFC')).filter(Boolean));
 save.disabled=true;if(!list.length){status.textContent=kind==='colors'?'Choose at least one color.':illustrated?'Loading pictures…':'Add words to create cards.';return}if(list.length>300){error.textContent='Please use up to 300 cards at a time.';return}const handschrift=style.value==='Handschrift',script=style.value==='script',fraktur=style.value==='fraktur',pt=Math.max(16,Math.min(160,Number(size.value)||64)),converted=list.map(w=>kind==='sounds'&&w==='_st'?'st':w).map(encodeCard);if(script||fraktur||handschrift){const missing=[...new Set(converted.join('').split('').filter(c=>!(handschrift?new Set(Object.keys(handschriftWidths)):fraktur?frakturSupported:supported).has(c)))];if(missing.length){error.textContent='This font does not include: '+missing.join(' ')+'. Use Print or change these characters.';return}}
 let fitted=0;
 const family=handschrift?'Handschrift':script?'Hand':fraktur?'Fraktur':'Arial';
 const textWidth=illustrated?306:540;
-const uniformSize=kind==='colors'||kind==='silent-h';
+const uniformSize=kind==='colors'||Boolean(presetWords);
 let deckSize=pt;
 if(uniformSize){
  const measure=document.createElement('canvas').getContext('2d');
@@ -141,6 +142,7 @@ save.addEventListener('click',()=>{
   colors:'Farben',
   alphabet:'Alphabet',
   sounds:'Doppellaute und Umlaute',
+  'sight-words':'Sight Words',
   'silent-h':silentHShow.value==='patterns'?'Stummes h - Buchstabengruppen':'Stummes h - Wörter'
  };
  const title=titles[cardSet.value]||words.value.trim().split(/\s+/).slice(0,3).join(' ').replace(/[<>:"/\\|?*\x00-\x1f]/g,'').replace(/[. ]+$/g,'').slice(0,100);

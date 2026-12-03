@@ -1,0 +1,407 @@
+(() => {
+  const get = name => document.getElementById('family-' + name);
+  const form = get('form');
+  const settings = get('settings');
+  const preview = get('preview');
+  const save = get('save');
+  const status = get('status');
+  const error = get('error');
+  const width = 612, height = 792, leftMargin = 72, rightMargin = 36, bottomMargin = 42;
+  const rightEdge = width - rightMargin, contentWidth = rightEdge - leftMargin;
+  const contentCenter = leftMargin + contentWidth / 2;
+  const familyTop = 83, groupPadding = 6, cellGap = 10, groupGap = 8;
+  const ink = '#181818', border = '#878787', pasteBorder = '#b0b0b0';
+  const encoders = {Fraktur: convertFraktur, Handschrift: convertHandschrift, Hand: convert};
+  const longS = {Fraktur: 's', Handschrift: 'Ý', Hand: 'Ý'};
+  const fontSets = {mixed: ['Fraktur', 'Handschrift'], all: ['Fraktur', 'Handschrift', 'Hand', 'Arial']};
+  const alphabet = [...'abcdefghijklmnopqrstuvwxyz'].map(letter => ({
+    key: letter, forms: [letter.toUpperCase(), letter], pictures: ['alphabet-reader/' + letter]
+  }));
+  const sounds = new Map();
+  for (const [key, forms] of Object.entries(readerCards)) {
+    const cue = forms[0];
+    if (!sounds.has(cue)) sounds.set(cue, {key, forms: [], pictures: []});
+    const entry = sounds.get(cue);
+    entry.forms = [...new Set(entry.forms.concat([...forms].reverse()))];
+    // Two trees for Bäume keep the äu picture distinct from the eye used for au.
+    entry.pictures.push(key === 'aeu' ? 'alphabet-reader/b' : 'doppellaute-reader/' + key);
+    if (key === 'aeu') entry.repeatPicture = true;
+  }
+  const pools = {alphabet, sounds: [...sounds.values()]};
+  const activePool = () => pools[get('kind').value];
+  let pdf;
+  let pdfTitle;
+
+  for (const [kind, entries] of Object.entries(pools)) {
+    for (const entry of entries) {
+      const label = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.id = `family-${kind === 'alphabet' ? 'letter' : 'sound'}-${entry.key}`;
+      checkbox.checked = true;
+      entry.checkbox = checkbox;
+      label.append(checkbox, entry.forms.join(' ').replace('_st', '-st'));
+      get(kind === 'alphabet' ? 'letters' : 'sounds').append(label);
+    }
+  }
+
+  function updateControls() {
+    const isAlphabet = get('kind').value === 'alphabet';
+    const count = activePool().filter(entry => entry.checkbox.checked).length;
+    get('letters').hidden = !isAlphabet;
+    get('sounds').hidden = isAlphabet;
+    get('summary').textContent = `Choose ${isAlphabet ? 'letters' : 'sounds'} (${count} selected)`;
+    get('count').querySelector('option[value="all"]').textContent = isAlphabet
+      ? 'Whole alphabet / all selected letters' : 'All selected sounds';
+    const messages = {
+      mixed: 'Match four letter forms (Fraktur and Handschrift) and one picture in each family.',
+      all: 'Match eight letter forms in all four fonts and one picture in each family.'
+    };
+    get('help').textContent = isAlphabet
+      ? messages[get('font').value] || 'Match an uppercase letter, a lowercase letter, and a picture in each family.'
+      : 'Match each sound with its picture and the available letter forms in the selected fonts.';
+  }
+
+  function clearResult() {
+    pdf = undefined;
+    save.disabled = true;
+    preview.hidden = true;
+    preview.replaceChildren();
+    error.hidden = true;
+    status.textContent = '';
+  }
+
+  form.addEventListener('input', () => { updateControls(); clearResult(); });
+  form.addEventListener('change', () => { updateControls(); clearResult(); });
+  for (const [name, checked] of [['all', true], ['none', false]]) {
+    get(name).addEventListener('click', () => {
+      for (const {checkbox} of activePool()) {
+        if (checkbox.checked === checked) continue;
+        checkbox.checked = checked;
+        checkbox.dispatchEvent(new Event('change', {bubbles: true}));
+      }
+    });
+  }
+
+  function shuffle(values) {
+    const shuffled = values.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+  }
+
+  function makeFamilies(pool, count, fonts) {
+    const clueTypes = new Map();
+    return shuffle(pool).slice(0, count).map(({forms, pictures, repeatPicture}) => {
+      const cards = fonts.flatMap(font => forms.map(text => ({font, text})));
+      cards.push({picture: pictures[Math.floor(Math.random() * pictures.length)], repeatPicture});
+      let choices = clueTypes.get(cards.length);
+      if (!choices?.length) {
+        choices = shuffle(cards.map((_, index) => index));
+        clueTypes.set(cards.length, choices);
+      }
+      const [clue] = cards.splice(choices.pop(), 1);
+      return [clue, ...cards];
+    });
+  }
+
+  function text(ctx, value, x, y, size = 14, bold = false) {
+    ctx.fillStyle = ink;
+    ctx.font = `${bold ? 'bold ' : ''}${size}px Arial`;
+    ctx.textAlign = 'left';
+    ctx.fillText(value, x, y);
+  }
+
+  function line(ctx, x1, y1, x2, y2, color = border) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = .8;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  function box(ctx, x, y, w, h, {dashed = false, color = border, weight = .8, fill} = {}) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = weight;
+    if (dashed) ctx.setLineDash([5, 3]);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fillRect(x, y, w, h);
+    }
+    ctx.strokeRect(x, y, w, h);
+    ctx.restore();
+  }
+
+  function header(ctx, title, answer = false) {
+    ctx.font = 'bold 23px Arial';
+    const available = (answer ? rightEdge : 408) - leftMargin;
+    const size = Math.min(23, 23 * available / ctx.measureText(title).width);
+    text(ctx, title, leftMargin, 52, size, true);
+    if (!answer) {
+      text(ctx, 'Name', 420, 48, 12);
+      line(ctx, 455, 50, rightEdge, 50);
+    }
+    line(ctx, leftMargin, 67, rightEdge, 67, '#d2d2d2');
+  }
+
+  function paintCard(ctx, card, images, x, y, side) {
+    const cx = x + side / 2, cy = y + side / 2;
+    const maxWidth = side - 18, maxHeight = side - 18;
+    if (card.picture) {
+      const image = images.get(card.picture);
+      const copies = card.repeatPicture ? 2 : 1;
+      const slotWidth = maxWidth / copies;
+      const fit = Math.min(slotWidth / image.naturalWidth, maxHeight / image.naturalHeight);
+      const iw = image.naturalWidth * fit, ih = image.naturalHeight * fit;
+      for (let i = 0; i < copies; i++) {
+        ctx.drawImage(image, cx - maxWidth / 2 + i * slotWidth + (slotWidth - iw) / 2, cy - ih / 2, iw, ih);
+      }
+      return;
+    }
+    const {font} = card;
+    const encode = encoders[font];
+    const finalSt = card.text === '_st';
+    const plain = finalSt ? 'st' : card.text;
+    let encoded = encode ? encode(plain) : plain;
+    // The script fonts have two lowercase s forms, taught together on one card.
+    if (card.text === 's' && longS[font]) encoded += ' ' + longS[font];
+    ctx.save();
+    ctx.fontKerning = 'none';
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'left';
+    const size = 58;
+    ctx.font = `${size}px ${font}`;
+    let metrics = ctx.measureText(encoded);
+    const fit = Math.min(1,
+      maxWidth / Math.max(1, metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight + (finalSt ? .58 * size : 0)),
+      maxHeight / Math.max(1, metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent));
+    const actual = size * fit;
+    ctx.font = `${actual}px ${font}`;
+    metrics = ctx.measureText(encoded);
+    const lead = finalSt ? .58 * actual : 0;
+    const tx = cx + (lead + metrics.actualBoundingBoxLeft - metrics.actualBoundingBoxRight) / 2;
+    const ty = cy + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+    if (finalSt) ctx.fillRect(tx - metrics.actualBoundingBoxLeft - lead, ty - .035 * actual, .5 * actual, .035 * actual);
+    ctx.fillText(encoded, tx, ty);
+    ctx.restore();
+  }
+
+  function makeLayout(familySizes) {
+    const familySize = Math.max(...familySizes), count = familySizes.length;
+    const allFonts = familySize === 9;
+    const vertical = familySize <= 3 && count <= 4;
+    const cardColumns = allFonts ? 3 : vertical ? 1 : familySize;
+    const groupColumns = allFonts ? Math.min(2, count) : vertical ? count : 1;
+    const padding = allFonts ? 4 : groupPadding;
+    const gap = allFonts ? 6 : cellGap;
+    const columnGap = allFonts ? groupGap : cellGap;
+    const maxSide = (contentWidth - 2 - (groupColumns - 1) * columnGap - groupColumns * (2 * padding + (cardColumns - 1) * gap)) / (groupColumns * cardColumns);
+    const side = Math.min(allFonts ? 75 : vertical ? 104 : 92, Math.floor(maxSide));
+    const cardPitch = side + gap;
+    const groupWidth = cardColumns * cardPitch - gap + 2 * padding;
+    const groupPitchX = groupWidth + columnGap;
+    const gridWidth = groupColumns * groupPitchX - columnGap;
+    const left = contentCenter - gridWidth / 2;
+    const groups = [];
+    let y = familyTop;
+    for (let start = 0; start < count; start += groupColumns) {
+      const row = familySizes.slice(start, start + groupColumns).map((size, index) => ({
+        x: left + index * groupPitchX,
+        y,
+        width: Math.min(size, cardColumns) * cardPitch - gap + 2 * padding,
+        height: Math.ceil(size / cardColumns) * cardPitch - gap + 2 * padding
+      }));
+      groups.push(...row);
+      y += Math.max(...row.map(group => group.height)) + groupGap;
+    }
+    const familyBottom = y - groupGap;
+    const cutoutSide = side - 8;
+    const cutoutPitch = cutoutSide + 12;
+    const columns = allFonts ? Math.floor((contentWidth + 12) / cutoutPitch) : vertical ? count : familySize;
+    const cutoutTop = familyBottom + 30;
+    const cutoutCount = familySizes.reduce((total, size) => total + size - 1, 0);
+    const cutoutRows = Math.ceil(cutoutCount / columns);
+    const cutoutBottom = cutoutTop + (cutoutRows - 1) * cutoutPitch + cutoutSide;
+    const cutoutColumnPitch = allFonts ? cutoutPitch : vertical ? groupPitchX : cardPitch;
+    const cutoutLeft = contentCenter - ((columns - 1) * cutoutColumnPitch + cutoutSide) / 2;
+    return {
+      cardColumns, padding, columns, side, cardPitch, groups,
+      familyBottom, cutoutTop, cutoutSide, cutoutPitch, cutoutColumnPitch, cutoutLeft,
+      familiesFit: familyBottom <= height - bottomMargin,
+      cutoutsOnPage: cutoutBottom <= height - bottomMargin,
+    };
+  }
+
+  function paintFamilies(ctx, families, images, layout, answer, title) {
+    const {cardColumns, padding, side, cardPitch, groups} = layout;
+    header(ctx, answer ? title + ' - Lösungen' : title, answer);
+    families.forEach((family, row) => {
+      const group = groups[row];
+      box(ctx, group.x, group.y, group.width, group.height, {color: '#656565', weight: 1.25, fill: '#f3f3f3'});
+      family.forEach((card, col) => {
+        const x = group.x + padding + (col % cardColumns) * cardPitch;
+        const y = group.y + padding + Math.floor(col / cardColumns) * cardPitch;
+        box(ctx, x, y, side, side, {fill: 'white', color: col === 0 || answer ? border : pasteBorder});
+        if (col === 0 || answer) paintCard(ctx, card, images, x, y, side);
+      });
+    });
+  }
+
+  function cutLine(ctx, y) {
+    ctx.save();
+    ctx.translate(leftMargin + 12, y);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.5;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    // Two finger loops and crossing blades form a small printable scissors icon.
+    ctx.beginPath();
+    ctx.arc(-6, -6, 4.5, 0, Math.PI * 2);
+    ctx.moveTo(-1.5, 6);
+    ctx.arc(-6, 6, 4.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-2, -3);
+    ctx.lineTo(13, 7);
+    ctx.lineTo(4, 1);
+    ctx.moveTo(-2, 3);
+    ctx.lineTo(13, -7);
+    ctx.lineTo(4, -1);
+    ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.setLineDash([5, 3]);
+    line(ctx, leftMargin + 31, y, rightEdge, y, border);
+    ctx.restore();
+  }
+
+  function paintCutouts(ctx, cards, images, layout, title) {
+    const {cutoutsOnPage, cutoutTop, familyBottom, columns, cutoutSide, cutoutPitch, cutoutColumnPitch, cutoutLeft} = layout;
+    if (cutoutsOnPage) {
+      cutLine(ctx, familyBottom + 15);
+    } else {
+      header(ctx, title + ' - Karten');
+      cutLine(ctx, 91);
+    }
+    const start = cutoutsOnPage ? cutoutTop : 110;
+    cards.forEach((card, index) => {
+      const x = cutoutLeft + (index % columns) * cutoutColumnPitch;
+      const y = start + Math.floor(index / columns) * cutoutPitch;
+      box(ctx, x, y, cutoutSide, cutoutSide, {dashed: true});
+      paintCard(ctx, card, images, x, y, cutoutSide);
+    });
+  }
+
+  function addPage(pages, caption, paint, batchNumber, totalBatches, role = 'student') {
+    const canvas = document.createElement('canvas');
+    canvas.width = width * 3;
+    canvas.height = height * 3;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(3, 3);
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, width, height);
+    paint(ctx);
+    if (totalBatches > 1) {
+      text(ctx, `Satz ${batchNumber} von ${totalBatches}`, leftMargin, height - 24, 10);
+    }
+    pages.push(GermanPDF.canvasPage(canvas, width, height, role));
+    const figure = document.createElement('figure');
+    const label = document.createElement('figcaption');
+    label.textContent = caption;
+    const copy = document.createElement('canvas');
+    copy.width = width * 1.5;
+    copy.height = height * 1.5;
+    copy.getContext('2d').drawImage(canvas, 0, 0, copy.width, copy.height);
+    canvas.width = canvas.height = 1;
+    copy.setAttribute('role', 'img');
+    copy.setAttribute('aria-label', caption);
+    figure.append(label, copy);
+    preview.append(figure);
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (settings.disabled) return;
+    clearResult();
+    settings.disabled = true;
+    try {
+      const isAlphabet = get('kind').value === 'alphabet';
+      const entryName = isAlphabet ? 'letter' : 'sound';
+      const title = isAlphabet ? 'Buchstabenfamilien' : 'Doppellaute und Umlaute';
+      const pool = activePool().filter(entry => entry.checkbox.checked);
+      const all = get('count').value === 'all';
+      const count = all ? pool.length : Number(get('count').value);
+      if (!count) throw new Error(`Choose at least one ${entryName}.`);
+      if (pool.length < count) throw new Error(`Choose at least ${count} ${entryName}s, or reduce the number of families.`);
+      const font = get('font').value;
+      const fonts = fontSets[font] || [font];
+      const answer = get('key').checked;
+      const families = makeFamilies(pool, count, fonts);
+      // For the entire alphabet, use the largest groups that fit with their cards.
+      const groupSizes = [6, 5, 4, 3, 2, 1];
+      const batches = [];
+      for (let start = 0; start < families.length;) {
+        const remaining = families.length - start;
+        const sizes = groupSizes.filter(size => size <= remaining);
+        const layoutFor = size => makeLayout(families.slice(start, start + size).map(family => family.length));
+        let batchSize = sizes.find(size => all ? layoutFor(size).cutoutsOnPage : layoutFor(size).familiesFit);
+        // Avoid a single-family remainder when a larger request can form two groups.
+        if (!all && batchSize > 2 && remaining - batchSize === 1) batchSize--;
+        const group = families.slice(start, start + batchSize);
+        batches.push({group, layout: layoutFor(batchSize), cutouts: shuffle(group.flatMap(family => family.slice(1)))});
+        start += batchSize;
+      }
+      const images = new Map();
+      status.textContent = 'Creating worksheet…';
+      await Promise.all([
+        ...fonts.map(family => document.fonts.load('58px ' + family)),
+        ...families.flatMap(family => family.filter(card => card.picture)).map(async ({picture}) => {
+          const image = new Image();
+          image.src = readerPictures[picture];
+          await image.decode();
+          images.set(picture, image);
+        })
+      ]);
+
+      const pages = [];
+      for (const [index, {group, layout, cutouts}] of batches.entries()) {
+        const suffix = batches.length > 1 ? ` ${index + 1}` : '';
+        const caption = 'Worksheet' + suffix + (layout.cutoutsOnPage ? ' and cut-out cards' : '');
+        addPage(pages, caption, ctx => {
+          paintFamilies(ctx, group, images, layout, false, title);
+          if (layout.cutoutsOnPage) paintCutouts(ctx, cutouts, images, layout, title);
+        }, index + 1, batches.length);
+        if (!layout.cutoutsOnPage) addPage(pages, 'Cut-out cards' + suffix,
+          ctx => paintCutouts(ctx, cutouts, images, layout, title), index + 1, batches.length);
+        if (batches.length > 1) await new Promise(resolve => setTimeout(resolve, 0));
+      }
+      if (answer) {
+        for (const [index, {group, layout}] of batches.entries()) {
+          const suffix = batches.length > 1 ? ` ${index + 1}` : '';
+          addPage(pages, 'Answer key' + suffix, ctx => paintFamilies(ctx, group, images, layout, true, title), index + 1, batches.length, 'answer');
+        }
+      }
+      pdf = GermanPDF.fromPages(pages);
+      pdfTitle = title;
+      preview.hidden = false;
+      const cutoutCount = batches.reduce((total, batch) => total + batch.cutouts.length, 0);
+      status.textContent = `${count} ${entryName} ${count === 1 ? 'family' : 'families'} · ${cutoutCount} cut-out cards · ${pages.length} ${pages.length === 1 ? 'page' : 'pages'}`;
+    } catch (failure) {
+      clearResult();
+      error.textContent = failure.message || 'Could not create the worksheet. Please try again.';
+      error.hidden = false;
+    } finally {
+      settings.disabled = false;
+      save.disabled = !pdf;
+    }
+  });
+
+  save.addEventListener('click', () => {
+    if (pdf) GermanPDF.download(pdf, pdfTitle + '.pdf');
+  });
+  window.addEventListener('load', () => { updateControls(); form.requestSubmit(); }, {once: true});
+})();

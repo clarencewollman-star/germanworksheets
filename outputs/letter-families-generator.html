@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Buchstabenfamilien · German Worksheets</title>
+  <script src="assets/generated/theme.83c90c9eba70.js"></script>
+  <link rel="stylesheet" href="assets/generated/adminlte.min.f96a340f2a46.css">
+  <link rel="stylesheet" href="assets/generated/app-theme.d205628dde68.css">
+  <link rel="stylesheet" href="assets/generated/fonts.66af5ca7de04.css">
+  <style>
+    .family-settings { display: grid; gap: 18px; }
+    .family-settings .actions { align-items: flex-end; }
+    .family-settings label { margin: 0; }
+    .family-settings .form-select { max-width: 100%; }
+    .family-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+    .family-choices[hidden] { display: none; }
+    .family-choices label { display: flex; align-items: center; gap: 7px; padding: 6px 10px;
+      border: 1px solid var(--bs-border-color); border-radius: 6px; cursor: pointer; }
+    .family-choices input[type="checkbox"] { margin: 0; }
+    #family-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; }
+    #family-preview figure { margin: 0; min-width: 0; }
+    #family-preview canvas { display: block; width: 100%; height: auto; border: 1px solid #b8c6bf; margin-top: 6px; }
+    #family-preview[hidden] { display: none; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="mb-2"><a href="test.html">← Test pages</a></div>
+  <h1>Buchstabenfamilien</h1>
+  <form class="panel" id="family-form">
+    <fieldset id="family-settings" class="family-settings">
+      <div class="actions">
+        <div>
+          <label for="family-kind">Card set</label>
+          <select id="family-kind">
+            <option value="alphabet">Alphabet</option>
+            <option value="sounds">Doppellaute und Umlaute</option>
+          </select>
+        </div>
+        <div>
+          <label for="family-font">Font</label>
+          <select id="family-font">
+            <option value="mixed" selected>Fraktur + Handschrift</option>
+            <option value="all">All fonts</option>
+            <option value="Fraktur">Fraktur</option>
+            <option value="Handschrift">Handschrift</option>
+            <option value="Hand">BW Hand Schrift</option>
+            <option value="Arial">Arial (Print)</option>
+          </select>
+        </div>
+        <div>
+          <label for="family-count">Letter families</label>
+          <select id="family-count">
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5" selected>5</option>
+            <option value="6">6</option>
+            <option value="all">Whole alphabet / all selected letters</option>
+          </select>
+        </div>
+      </div>
+      <details>
+        <summary id="family-summary">Choose letters</summary>
+        <div class="actions mt-3">
+          <button type="button" id="family-all">Select all</button>
+          <button type="button" id="family-none">Clear selection</button>
+        </div>
+        <div id="family-letters" class="family-choices"></div>
+        <div id="family-sounds" class="family-choices" hidden></div>
+      </details>
+      <p id="family-help" class="mb-0">Match the uppercase and lowercase forms in both fonts with the picture.</p>
+      <div><label><input type="checkbox" id="family-key"> Include answer key</label></div>
+      <div class="actions">
+        <button class="primary" type="submit">Create worksheet</button>
+        <button type="button" id="family-save" disabled>Save PDF</button>
+      </div>
+    </fieldset>
+    <p id="family-status" class="status mt-3 mb-0" role="status"></p>
+    <p id="family-error" class="text-danger mb-0" role="alert" hidden></p>
+  </form>
+  <section id="family-preview" aria-label="Worksheet preview" hidden></section>
+</main>
+<script src="assets/generated/font-conversion.456f06a3b48f.js"></script>
+<script src="assets/generated/reader-cards.63420fdb78d1.js"></script>
+<script src="assets/generated/reader-pictures.1cf63a4e93d6.js"></script>
+<script src="assets/generated/pdf.d5e66aedb03b.js"></script>
+<script src="assets/generated/letter-families.d5d1dd98868f.js"></script>
+<script src="assets/generated/settings.f338bba8fd5b.js"></script>
+<script src="assets/generated/app-shell.b9030b218267.js"></script>
+<script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script>
+<script src="assets/generated/version.9d29243dba58.js"></script>
+</body>
+</html>

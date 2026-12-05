@@ -6,7 +6,7 @@
   <title>Luther Bible 1912 · German Worksheets</title>
   <script src="assets/generated/theme.83c90c9eba70.js"></script>
   <link rel="stylesheet" href="assets/generated/adminlte.min.f96a340f2a46.css">
-  <link rel="stylesheet" href="assets/generated/app-theme.d205628dde68.css">
+  <link rel="stylesheet" href="assets/generated/app-theme.f284a7b00f4d.css">
   <link rel="stylesheet" href="assets/generated/fonts.66af5ca7de04.css">
   <style>
     .bibel-reader { max-width: 54rem; }
@@ -29,12 +29,12 @@
     .bibel-verses p[data-linked-verse] { border-inline-start: 3px solid var(--gw-link); padding-inline-start: .6em; }
     .bibel-verses sup { font: 600 .72rem Arial, sans-serif; opacity: .74; margin-right: .4rem; user-select: none; }
     .bibel-verses .bibel-verse-number { padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-    .bibel-verses p[data-selected] :is(.bibel-verse-text, .bibel-verse-number) { background: var(--gw-active, #e2f1e8); color: var(--gw-link, #236144); }
+    .bibel-verses p[data-selected] :is(.bibel-verse-text, .bibel-verse-number) { background: var(--gw-active, #dce8f7); color: var(--gw-link, #284f86); }
     .bibel-verses .visually-hidden { user-select: none; }
     .bibel-navigation { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
     .bibel-source { margin-top: 24px; border-top: 1px solid var(--bs-border-color); }
     .bibel-picker { width: min(640px, calc(100% - 24px)); max-height: 88dvh; padding: 0; border: 1px solid var(--bs-border-color); border-radius: 14px; color: var(--bs-body-color); background: var(--bs-body-bg); }
-    .bibel-picker::backdrop { background: #12231bbb; }
+    .bibel-picker::backdrop { background: #19283cbb; }
     .bibel-picker-header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; background: var(--bs-body-bg); border-bottom: 1px solid var(--bs-border-color); }
     .bibel-picker-header h2 { margin: 0; }
     .bibel-picker-content { padding: 16px 18px 20px; }
@@ -42,12 +42,12 @@
     .bibel-picker-content section + section { margin-top: 18px; }
     .bibel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
     .bibel-grid .btn { padding: 6px 3px; white-space: nowrap; }
-    .bibel-grid[data-section] { --tile: #e3eee5; }
+    .bibel-grid[data-section] { --tile: #e1e9f4; }
     .bibel-grid[data-section="ap"] { --tile: #f3e8cd; }
-    .bibel-grid[data-section="nt"] { --tile: #ddeaf3; }
-    html[data-bs-theme] .gw-ui .bibel-grid[data-section] .btn { background: var(--tile); color: var(--bibel-tile-text, #21342c); border-color: var(--bibel-tile-border, #26352f26); }
-    html[data-bs-theme] .gw-ui .bibel-grid[data-section] .btn:hover { background: color-mix(in srgb, var(--tile) 88%, var(--bibel-accent, #28644a)); border-color: var(--bibel-accent, #28644a); }
-    .bibel-grid .btn[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--bibel-accent, #28644a); }
+    .bibel-grid[data-section="nt"] { --tile: #e5e2f1; }
+    html[data-bs-theme] .gw-ui .bibel-grid[data-section] .btn { background: var(--tile); color: var(--bibel-tile-text, #202c3e); border-color: var(--bibel-tile-border, #202c3e26); }
+    html[data-bs-theme] .gw-ui .bibel-grid[data-section] .btn:hover { background: color-mix(in srgb, var(--tile) 88%, var(--bibel-accent, #315b92)); border-color: var(--bibel-accent, #315b92); }
+    .bibel-grid .btn[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--bibel-accent, #315b92); }
     html[data-bs-theme="dark"] .bibel-picker { --bs-body-bg: var(--gw-surface); --bs-body-color: var(--gw-text); --bs-border-color: var(--gw-border); --bibel-accent: var(--gw-link); --bibel-tile-text: var(--gw-text); --bibel-tile-border: var(--gw-border); }
     html[data-bs-theme="dark"] .bibel-picker::backdrop { background: #000b; }
     html[data-bs-theme="dark"] .bibel-grid[data-section="ot"] { --tile: #303846; }
@@ -55,14 +55,14 @@
     html[data-bs-theme="dark"] .bibel-grid[data-section="nt"] { --tile: #3b3445; }
     #bible-picker-back { margin-bottom: 14px; }
     .bibel-projector { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; }
-    .bibel-projector { --gw-surface: #fff; --gw-text: #17201d; --gw-border: #cad4cf; --gw-control-border: #8c9b95; --gw-hover: #eef3f0; --gw-muted: #52635b; background: var(--gw-surface); color: var(--gw-text); color-scheme: light; }
+    .bibel-projector { --gw-surface: #fff; --gw-text: #17201d; --gw-border: #d2dbe6; --gw-control-border: #9aaabd; --gw-hover: #edf2f9; --gw-muted: #536174; background: var(--gw-surface); color: var(--gw-text); color-scheme: light; }
     .bibel-projector-shell { --projector-gutter: clamp(16px, 5vw, 76px); display: grid; grid-template-rows: auto auto minmax(0, 1fr); width: 100%; height: 100%; background: inherit; }
     .bibel-projector-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px clamp(12px, 3vw, 32px); border-bottom: 1px solid var(--gw-border); }
     .bibel-projector-tools .btn { padding-inline: 12px; }
     .bibel-projector-tools form { margin-inline-start: auto; }
     .bibel-projector-size { display: flex; align-items: center; gap: 8px; }
     .bibel-projector .bibel-projector-size label { margin: 0; }
-    .bibel-projector-size input { width: clamp(100px, 16vw, 180px); accent-color: #28644a; }
+    .bibel-projector-size input { width: clamp(100px, 16vw, 180px); accent-color: var(--gw-primary, #315b92); }
     .bibel-projector-size output { min-width: 4ch; font-variant-numeric: tabular-nums; }
     .bibel-projector-tools .bibel-projector-option { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin: 0; }
     .bibel-projector-option input { margin: 0; }
@@ -177,9 +177,9 @@
 <script src="assets/generated/german-syllables.95ed6ff81606.js"></script>
 <script src="assets/generated/settings.f338bba8fd5b.js"></script>
 <script src="assets/generated/bible-reader.b7564082ce8f.js"></script>
-<script src="assets/generated/app-shell.b9030b218267.js"></script>
+<script src="assets/generated/app-shell.2e0e7f3ac71f.js"></script>
 <script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script>
-<script src="assets/generated/version.9d29243dba58.js"></script>
+<script src="assets/generated/version.343d463388d6.js"></script>
 <script src="assets/generated/update-check.3c11939acad8.js"></script>
 </body>
 </html>

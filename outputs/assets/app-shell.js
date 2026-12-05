@@ -40,13 +40,15 @@
   for(const a of main.querySelectorAll(':scope > a:not(.tool),:scope > header > a'))a.hidden=true;
   if(current==='index.html'){
     main.classList.add('gw-home');
-    const cards=new Map([...main.querySelectorAll('.tool')].map(card=>[card.getAttribute('href'),card]));
+    document.body.classList.add('gw-home-page');
+    const directory=main.querySelector('#home-directory');
+    const cards=new Map([...directory.querySelectorAll('.tool')].map(card=>[card.getAttribute('href'),card]));
     for(const [index,group]of groups.entries()){
       const section=document.createElement('section');section.className='gw-tool-group';
       const heading=document.createElement('h2');heading.id='tool-group-'+index;heading.textContent=group.name;section.setAttribute('aria-labelledby',heading.id);
       const grid=document.createElement('div');grid.className='gw-tools';
-      for(const [href]of group.items){const card=cards.get(href);if(!card)continue;card.classList.add('card');card.removeAttribute('style');card.querySelector('.content')?.classList.add('card-body');card.querySelector('.action')?.classList.add('btn','btn-primary');grid.append(card)}
-      section.append(heading,grid);main.append(section);
+      for(const [href]of group.items){const card=cards.get(href);if(!card)continue;grid.append(card)}
+      section.append(heading,grid);directory.append(section);
     }
   }
   const menu=navbar.querySelector('button');

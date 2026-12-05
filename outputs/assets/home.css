@@ -1,0 +1,160 @@
+/* A compact, responsive directory for the public worksheet tools. */
+.gw-ui .app-main.gw-home {
+  padding: 24px 28px;
+}
+
+.gw-ui .gw-home .home-heading {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto 24px;
+}
+
+.gw-ui .gw-home .home-heading h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.gw-home-directory {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  column-width: 320px;
+  column-count: 3;
+  column-gap: 20px;
+}
+
+.gw-ui .gw-home .gw-tool-group {
+  display: inline-block;
+  break-inside: avoid;
+  width: 100%;
+  margin: 0 0 24px;
+  vertical-align: top;
+}
+
+.gw-ui .gw-home .gw-tool-group > h2 {
+  margin: 0 0 9px;
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 650;
+}
+
+.gw-ui .gw-home .gw-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  max-width: none;
+}
+
+.gw-ui .gw-home .tool {
+  display: grid;
+  grid-template-columns: 114px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 11px;
+  min-height: 88px;
+  margin: 0;
+  padding: 9px;
+  border: 1px solid var(--gw-border);
+  border-radius: 7px;
+  background: var(--gw-surface);
+  color: var(--gw-text);
+  text-decoration: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+
+.gw-ui .gw-home .tool:hover {
+  border-color: var(--gw-link);
+  box-shadow: 0 2px 8px #202c3e10;
+}
+
+.gw-home .tool .tool-preview {
+  display: block;
+  width: 114px;
+  height: 66px;
+  object-fit: contain;
+  background: #f3f5f8;
+  border: 1px solid #e1e6ef;
+  border-radius: 4px;
+  color-scheme: light;
+}
+
+.gw-ui .gw-home .tool .content {
+  display: block;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.gw-home .tool h3 {
+  margin: 0 0 4px;
+  color: var(--gw-text);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.gw-home .tool p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.gw-home .tool-arrow {
+  justify-self: end;
+  color: var(--gw-muted);
+  font-size: 23px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+@media (min-width: 992px) {
+  .gw-home-page .gw-current {
+    display: none;
+  }
+
+  .gw-home-page .sidebar-wrapper {
+    padding: 12px 10px;
+  }
+
+  .gw-home-page .sidebar-menu .nav-link {
+    min-height: 36px;
+    padding: 7px 12px;
+    margin-bottom: 2px;
+    font-size: 14px;
+  }
+
+  .gw-home-page .sidebar-menu .gw-group-label {
+    padding: 14px 16px 6px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 680px) {
+  .gw-ui .app-main.gw-home {
+    padding: 20px 18px;
+  }
+
+  .gw-ui .gw-home .home-heading {
+    margin-bottom: 22px;
+  }
+
+  .gw-ui .gw-home .home-heading h1 {
+    font-size: 25px;
+  }
+
+  .gw-home-directory {
+    column-count: 1;
+    column-width: auto;
+  }
+
+  .gw-ui .gw-home .tool {
+    min-height: 86px;
+    grid-template-columns: 104px minmax(0, 1fr) 14px;
+  }
+
+  .gw-home .tool .tool-preview {
+    width: 104px;
+    height: 62px;
+  }
+}

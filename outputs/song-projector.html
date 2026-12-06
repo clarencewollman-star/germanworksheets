@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Song Projector · German Worksheets</title>
+  <script src="assets/generated/theme.83c90c9eba70.js"></script>
+  <link rel="stylesheet" href="assets/generated/adminlte.min.f96a340f2a46.css">
+  <link rel="stylesheet" href="assets/generated/app-theme.f284a7b00f4d.css">
+  <link rel="stylesheet" href="assets/generated/fonts.66af5ca7de04.css">
+  <link rel="stylesheet" href="assets/generated/song-projector.075b508db18e.css">
+</head>
+<body>
+<main>
+  <div class="song-back"><a href="test.html">← Test pages</a></div>
+  <h1>Song Projector</h1>
+  <section class="song-player" id="song-player" aria-label="Song follow-along player">
+    <div class="card song-controls">
+      <div class="song-toolbar">
+        <button type="button" id="song-play" class="primary" aria-label="Play song">▶ Play</button>
+        <button type="button" id="song-restart">Restart</button>
+        <label class="song-field">Verse
+          <select id="song-verse"><option value="0">1</option><option value="1">2</option></select>
+        </label>
+        <label class="song-field">Font
+          <select id="song-font">
+            <option value="Fraktur">Fraktur</option><option value="Handschrift">Handschrift</option>
+            <option value="Hand">BW Hand Schrift</option><option value="Arial">Arial</option>
+          </select>
+        </label>
+        <label class="song-field">Speed
+          <select id="song-speed">
+            <option value="0.6">60%</option><option value="0.75">75%</option><option value="0.9">90%</option>
+            <option value="1" selected>Normal</option>
+          </select>
+        </label>
+        <button type="button" id="song-fullscreen">Full screen</button>
+      </div>
+      <div class="song-progress">
+        <label for="song-position" class="visually-hidden">Recording position</label>
+        <input id="song-position" type="range" min="0" max="111.13" step="0.01" value="0" class="form-range">
+        <output id="song-time" for="song-position">0:00 / 1:51</output>
+      </div>
+      <p id="song-error" role="alert" hidden></p>
+      <audio id="song-audio" preload="metadata" src="assets/songs/ach-wie-betruebt.mp3"></audio>
+    </div>
+    <section class="song-stage" aria-label="Song lyrics">
+      <header class="song-stage-heading">
+        <span lang="de">Ach! wie betrübt sind fromme Seelen</span>
+        <span id="song-verse-label">Verse 1 of 2</span>
+      </header>
+      <div class="song-sheet">
+        <div id="song-lyrics" lang="de" aria-label="German song lyrics"></div>
+        <img class="song-flower" src="assets/songs/ach-wie-betruebt-flower.jpg" alt="">
+      </div>
+    </section>
+    <div class="song-help">
+      <p>Press Play to sing along. Click any word to jump back to it.</p>
+    </div>
+  </section>
+</main>
+<script src="assets/generated/font-conversion.456f06a3b48f.js"></script>
+<script src="assets/generated/song-projector.44ebaf97dcdb.js"></script>
+<script src="assets/generated/app-shell.2e0e7f3ac71f.js"></script>
+<script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script>
+<script src="assets/generated/version.fd76d6c02a98.js"></script>
+</body>
+</html>

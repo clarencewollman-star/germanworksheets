@@ -4572,5 +4572,942 @@ window.GermanWorksheetSongs = [
       "license": "Public domain (United States)",
       "collection": "USDA Pomological Watercolor Collection, National Agricultural Library"
     }
+  },
+  {
+    "id": "o-suender-thu-dich-bekehren-1",
+    "title": "O Sünder thu dich bekehren (1)",
+    "duration": 115.73,
+    "lyrics": [
+      [
+        "O Sünder, tu' dich bekehren,",
+        "Denn es ist hohe Zeit,",
+        "Veracht nicht Christi Lehre,",
+        "Die dir Gott selber gibt,",
+        "Betracht' die letzte Stund',",
+        "Dein Seel' richt' auf die rechte Landstraßen,",
+        "Daß sie dir nicht geh' zugrund'."
+      ],
+      [
+        "Ist nichts um das menschliche Leben,",
+        "Das auf der Erden da lebt,",
+        "Es ist zu gleichen eben,",
+        "Wie der Reif wohl an der Sonn',",
+        "Wie der Schatten wohl an der Wand,",
+        "Wie das Blümlein auf der Heiden,",
+        "Hat das menschliche Leben ein Bestand."
+      ]
+    ],
+    "cues": [
+      {
+        "verse": 0,
+        "row": 0,
+        "word": 0,
+        "start": 1.14,
+        "end": 2.22
+      },
+      {
+        "verse": 0,
+        "row": 0,
+        "word": 1,
+        "start": 2.22,
+        "end": 3.27
+      },
+      {
+        "verse": 0,
+        "row": 0,
+        "word": 2,
+        "start": 3.27,
+        "end": 4.24
+      },
+      {
+        "verse": 0,
+        "row": 0,
+        "word": 3,
+        "start": 4.24,
+        "end": 5.21
+      },
+      {
+        "verse": 0,
+        "row": 0,
+        "word": 4,
+        "start": 5.21,
+        "end": 8.82
+      },
+      {
+        "verse": 0,
+        "row": 1,
+        "word": 0,
+        "start": 9.4,
+        "end": 10.52
+      },
+      {
+        "verse": 0,
+        "row": 1,
+        "word": 1,
+        "start": 10.52,
+        "end": 11.47
+      },
+      {
+        "verse": 0,
+        "row": 1,
+        "word": 2,
+        "start": 11.47,
+        "end": 12.31
+      },
+      {
+        "verse": 0,
+        "row": 1,
+        "word": 3,
+        "start": 12.31,
+        "end": 14.18
+      },
+      {
+        "verse": 0,
+        "row": 1,
+        "word": 4,
+        "start": 14.18,
+        "end": 15.88
+      },
+      {
+        "verse": 0,
+        "row": 2,
+        "word": 0,
+        "start": 16.72,
+        "end": 18.68
+      },
+      {
+        "verse": 0,
+        "row": 2,
+        "word": 1,
+        "start": 18.68,
+        "end": 19.49
+      },
+      {
+        "verse": 0,
+        "row": 2,
+        "word": 2,
+        "start": 19.49,
+        "end": 21.44
+      },
+      {
+        "verse": 0,
+        "row": 2,
+        "word": 3,
+        "start": 21.44,
+        "end": 24.24
+      },
+      {
+        "verse": 0,
+        "row": 3,
+        "word": 0,
+        "start": 24.84,
+        "end": 25.96
+      },
+      {
+        "verse": 0,
+        "row": 3,
+        "word": 1,
+        "start": 25.96,
+        "end": 26.89
+      },
+      {
+        "verse": 0,
+        "row": 3,
+        "word": 2,
+        "start": 26.89,
+        "end": 27.79
+      },
+      {
+        "verse": 0,
+        "row": 3,
+        "word": 3,
+        "start": 27.79,
+        "end": 29.84
+      },
+      {
+        "verse": 0,
+        "row": 3,
+        "word": 4,
+        "start": 29.84,
+        "end": 31.22
+      },
+      {
+        "verse": 0,
+        "row": 4,
+        "word": 0,
+        "start": 32.06,
+        "end": 34.19
+      },
+      {
+        "verse": 0,
+        "row": 4,
+        "word": 1,
+        "start": 34.19,
+        "end": 35.05
+      },
+      {
+        "verse": 0,
+        "row": 4,
+        "word": 2,
+        "start": 35.05,
+        "end": 36.89
+      },
+      {
+        "verse": 0,
+        "row": 4,
+        "word": 3,
+        "start": 36.89,
+        "end": 38.64
+      },
+      {
+        "verse": 0,
+        "row": 5,
+        "word": 0,
+        "start": 39.32,
+        "end": 40.34
+      },
+      {
+        "verse": 0,
+        "row": 5,
+        "word": 1,
+        "start": 40.34,
+        "end": 41.41
+      },
+      {
+        "verse": 0,
+        "row": 5,
+        "word": 2,
+        "start": 41.41,
+        "end": 42.57
+      },
+      {
+        "verse": 0,
+        "row": 5,
+        "word": 3,
+        "start": 42.57,
+        "end": 42.96
+      },
+      {
+        "verse": 0,
+        "row": 5,
+        "word": 4,
+        "start": 42.96,
+        "end": 43.35
+      },
+      {
+        "verse": 0,
+        "row": 5,
+        "word": 5,
+        "start": 43.35,
+        "end": 44.33
+      },
+      {
+        "verse": 0,
+        "row": 5,
+        "word": 6,
+        "start": 44.33,
+        "end": 48.16
+      },
+      {
+        "verse": 0,
+        "row": 6,
+        "word": 0,
+        "start": 48.82,
+        "end": 49.95
+      },
+      {
+        "verse": 0,
+        "row": 6,
+        "word": 1,
+        "start": 49.95,
+        "end": 50.94
+      },
+      {
+        "verse": 0,
+        "row": 6,
+        "word": 2,
+        "start": 50.94,
+        "end": 51.4
+      },
+      {
+        "verse": 0,
+        "row": 6,
+        "word": 3,
+        "start": 51.4,
+        "end": 51.88
+      },
+      {
+        "verse": 0,
+        "row": 6,
+        "word": 4,
+        "start": 51.88,
+        "end": 52.81
+      },
+      {
+        "verse": 0,
+        "row": 6,
+        "word": 5,
+        "start": 52.81,
+        "end": 55.6
+      },
+      {
+        "verse": 1,
+        "row": 0,
+        "word": 0,
+        "start": 56.9,
+        "end": 57.95
+      },
+      {
+        "verse": 1,
+        "row": 0,
+        "word": 1,
+        "start": 57.95,
+        "end": 59.09
+      },
+      {
+        "verse": 1,
+        "row": 0,
+        "word": 2,
+        "start": 59.09,
+        "end": 59.53
+      },
+      {
+        "verse": 1,
+        "row": 0,
+        "word": 3,
+        "start": 59.53,
+        "end": 60
+      },
+      {
+        "verse": 1,
+        "row": 0,
+        "word": 4,
+        "start": 60,
+        "end": 62.04
+      },
+      {
+        "verse": 1,
+        "row": 0,
+        "word": 5,
+        "start": 62.04,
+        "end": 64.92
+      },
+      {
+        "verse": 1,
+        "row": 1,
+        "word": 0,
+        "start": 65.56,
+        "end": 66.8
+      },
+      {
+        "verse": 1,
+        "row": 1,
+        "word": 1,
+        "start": 66.8,
+        "end": 67.77
+      },
+      {
+        "verse": 1,
+        "row": 1,
+        "word": 2,
+        "start": 67.77,
+        "end": 68.84
+      },
+      {
+        "verse": 1,
+        "row": 1,
+        "word": 3,
+        "start": 68.84,
+        "end": 69.86
+      },
+      {
+        "verse": 1,
+        "row": 1,
+        "word": 4,
+        "start": 69.86,
+        "end": 70.81
+      },
+      {
+        "verse": 1,
+        "row": 1,
+        "word": 5,
+        "start": 70.81,
+        "end": 72.42
+      },
+      {
+        "verse": 1,
+        "row": 2,
+        "word": 0,
+        "start": 73.32,
+        "end": 74.49
+      },
+      {
+        "verse": 1,
+        "row": 2,
+        "word": 1,
+        "start": 74.49,
+        "end": 75.47
+      },
+      {
+        "verse": 1,
+        "row": 2,
+        "word": 2,
+        "start": 75.47,
+        "end": 76.31
+      },
+      {
+        "verse": 1,
+        "row": 2,
+        "word": 3,
+        "start": 76.31,
+        "end": 78.46
+      },
+      {
+        "verse": 1,
+        "row": 2,
+        "word": 4,
+        "start": 78.46,
+        "end": 81.34
+      },
+      {
+        "verse": 1,
+        "row": 3,
+        "word": 0,
+        "start": 81.96,
+        "end": 82.7
+      },
+      {
+        "verse": 1,
+        "row": 3,
+        "word": 1,
+        "start": 82.7,
+        "end": 83.18
+      },
+      {
+        "verse": 1,
+        "row": 3,
+        "word": 2,
+        "start": 83.18,
+        "end": 84.17
+      },
+      {
+        "verse": 1,
+        "row": 3,
+        "word": 3,
+        "start": 84.17,
+        "end": 85.3
+      },
+      {
+        "verse": 1,
+        "row": 3,
+        "word": 4,
+        "start": 85.3,
+        "end": 86.24
+      },
+      {
+        "verse": 1,
+        "row": 3,
+        "word": 5,
+        "start": 86.24,
+        "end": 87.21
+      },
+      {
+        "verse": 1,
+        "row": 3,
+        "word": 6,
+        "start": 87.21,
+        "end": 88.9
+      },
+      {
+        "verse": 1,
+        "row": 4,
+        "word": 0,
+        "start": 89.58,
+        "end": 90.27
+      },
+      {
+        "verse": 1,
+        "row": 4,
+        "word": 1,
+        "start": 90.27,
+        "end": 90.71
+      },
+      {
+        "verse": 1,
+        "row": 4,
+        "word": 2,
+        "start": 90.71,
+        "end": 91.79
+      },
+      {
+        "verse": 1,
+        "row": 4,
+        "word": 3,
+        "start": 91.79,
+        "end": 92.99
+      },
+      {
+        "verse": 1,
+        "row": 4,
+        "word": 4,
+        "start": 92.99,
+        "end": 94.03
+      },
+      {
+        "verse": 1,
+        "row": 4,
+        "word": 5,
+        "start": 94.03,
+        "end": 94.92
+      },
+      {
+        "verse": 1,
+        "row": 4,
+        "word": 6,
+        "start": 94.92,
+        "end": 96.58
+      },
+      {
+        "verse": 1,
+        "row": 5,
+        "word": 0,
+        "start": 97.18,
+        "end": 97.83
+      },
+      {
+        "verse": 1,
+        "row": 5,
+        "word": 1,
+        "start": 97.83,
+        "end": 98.29
+      },
+      {
+        "verse": 1,
+        "row": 5,
+        "word": 2,
+        "start": 98.29,
+        "end": 100.47
+      },
+      {
+        "verse": 1,
+        "row": 5,
+        "word": 3,
+        "start": 100.47,
+        "end": 101.57
+      },
+      {
+        "verse": 1,
+        "row": 5,
+        "word": 4,
+        "start": 101.57,
+        "end": 102.53
+      },
+      {
+        "verse": 1,
+        "row": 5,
+        "word": 5,
+        "start": 102.53,
+        "end": 105.5
+      },
+      {
+        "verse": 1,
+        "row": 6,
+        "word": 0,
+        "start": 106.14,
+        "end": 106.79
+      },
+      {
+        "verse": 1,
+        "row": 6,
+        "word": 1,
+        "start": 106.79,
+        "end": 107.33
+      },
+      {
+        "verse": 1,
+        "row": 6,
+        "word": 2,
+        "start": 107.33,
+        "end": 109.32
+      },
+      {
+        "verse": 1,
+        "row": 6,
+        "word": 3,
+        "start": 109.32,
+        "end": 110.55
+      },
+      {
+        "verse": 1,
+        "row": 6,
+        "word": 4,
+        "start": 110.55,
+        "end": 111.09
+      },
+      {
+        "verse": 1,
+        "row": 6,
+        "word": 5,
+        "start": 111.09,
+        "end": 113.9
+      }
+    ],
+    "verseStart": [
+      1.14,
+      56.9
+    ],
+    "audio": "assets/songs/o-suender-thu-dich-bekehren-1.mp3",
+    "image": "assets/songs/usda-pom00001337.jpg",
+    "imageCredit": {
+      "title": "Adirondack apple (Malus domestica)",
+      "artist": "Deborah Griscom Passmore",
+      "source": "https://hdl.handle.net/10113/POM00001337",
+      "scan": "https://commons.wikimedia.org/wiki/File:Pomological_Watercolor_POM00001337.jpg",
+      "license": "Public domain (United States)",
+      "collection": "USDA Pomological Watercolor Collection, National Agricultural Library"
+    }
+  },
+  {
+    "id": "ich-bin-ein-armer-exuland",
+    "title": "Ich bin ein armer Exuland",
+    "duration": 77.83,
+    "lyrics": [
+      [
+        "Ich bin ein armer Exulant,",
+        "Also tu' ich mich schreiben,",
+        "Man tut mich aus mein' Vaterland",
+        "Um Gottes Wort vertreiben."
+      ],
+      [
+        "Doch weiß ich wohl, Herr Jesu mein,",
+        "Es ist dir auch so 'gangen.",
+        "Jetzt muß ich dein Nachfolger sein,",
+        "Mach's, Herr, nach dei'm Verlangen."
+      ]
+    ],
+    "cues": [
+      {
+        "verse": 0,
+        "row": 0,
+        "word": 0,
+        "start": 1.36,
+        "end": 1.99
+      },
+      {
+        "verse": 0,
+        "row": 0,
+        "word": 1,
+        "start": 1.99,
+        "end": 2.98
+      },
+      {
+        "verse": 0,
+        "row": 0,
+        "word": 2,
+        "start": 2.98,
+        "end": 3.48
+      },
+      {
+        "verse": 0,
+        "row": 0,
+        "word": 3,
+        "start": 3.48,
+        "end": 6.28
+      },
+      {
+        "verse": 0,
+        "row": 0,
+        "word": 4,
+        "start": 6.28,
+        "end": 9.18
+      },
+      {
+        "verse": 0,
+        "row": 1,
+        "word": 0,
+        "start": 9.86,
+        "end": 11.85
+      },
+      {
+        "verse": 0,
+        "row": 1,
+        "word": 1,
+        "start": 11.85,
+        "end": 12.63
+      },
+      {
+        "verse": 0,
+        "row": 1,
+        "word": 2,
+        "start": 12.63,
+        "end": 13.83
+      },
+      {
+        "verse": 0,
+        "row": 1,
+        "word": 3,
+        "start": 13.83,
+        "end": 15.07
+      },
+      {
+        "verse": 0,
+        "row": 1,
+        "word": 4,
+        "start": 15.07,
+        "end": 18.44
+      },
+      {
+        "verse": 0,
+        "row": 2,
+        "word": 0,
+        "start": 19.08,
+        "end": 20.48
+      },
+      {
+        "verse": 0,
+        "row": 2,
+        "word": 1,
+        "start": 20.48,
+        "end": 21.09
+      },
+      {
+        "verse": 0,
+        "row": 2,
+        "word": 2,
+        "start": 21.09,
+        "end": 21.94
+      },
+      {
+        "verse": 0,
+        "row": 2,
+        "word": 3,
+        "start": 21.94,
+        "end": 23.11
+      },
+      {
+        "verse": 0,
+        "row": 2,
+        "word": 4,
+        "start": 23.11,
+        "end": 24.57
+      },
+      {
+        "verse": 0,
+        "row": 2,
+        "word": 5,
+        "start": 24.57,
+        "end": 27.8
+      },
+      {
+        "verse": 0,
+        "row": 3,
+        "word": 0,
+        "start": 28.48,
+        "end": 29.86
+      },
+      {
+        "verse": 0,
+        "row": 3,
+        "word": 1,
+        "start": 29.86,
+        "end": 31.3
+      },
+      {
+        "verse": 0,
+        "row": 3,
+        "word": 2,
+        "start": 31.3,
+        "end": 32.62
+      },
+      {
+        "verse": 0,
+        "row": 3,
+        "word": 3,
+        "start": 32.62,
+        "end": 37.42
+      },
+      {
+        "verse": 1,
+        "row": 0,
+        "word": 0,
+        "start": 38.52,
+        "end": 39.25
+      },
+      {
+        "verse": 1,
+        "row": 0,
+        "word": 1,
+        "start": 39.25,
+        "end": 40.08
+      },
+      {
+        "verse": 1,
+        "row": 0,
+        "word": 2,
+        "start": 40.08,
+        "end": 40.71
+      },
+      {
+        "verse": 1,
+        "row": 0,
+        "word": 3,
+        "start": 40.71,
+        "end": 42.57
+      },
+      {
+        "verse": 1,
+        "row": 0,
+        "word": 4,
+        "start": 42.57,
+        "end": 43.35
+      },
+      {
+        "verse": 1,
+        "row": 0,
+        "word": 5,
+        "start": 43.35,
+        "end": 44.78
+      },
+      {
+        "verse": 1,
+        "row": 0,
+        "word": 6,
+        "start": 44.78,
+        "end": 46.78
+      },
+      {
+        "verse": 1,
+        "row": 1,
+        "word": 0,
+        "start": 47.46,
+        "end": 48.9
+      },
+      {
+        "verse": 1,
+        "row": 1,
+        "word": 1,
+        "start": 48.9,
+        "end": 49.55
+      },
+      {
+        "verse": 1,
+        "row": 1,
+        "word": 2,
+        "start": 49.55,
+        "end": 50.28
+      },
+      {
+        "verse": 1,
+        "row": 1,
+        "word": 3,
+        "start": 50.28,
+        "end": 51.5
+      },
+      {
+        "verse": 1,
+        "row": 1,
+        "word": 4,
+        "start": 51.5,
+        "end": 52.88
+      },
+      {
+        "verse": 1,
+        "row": 1,
+        "word": 5,
+        "start": 52.88,
+        "end": 56.08
+      },
+      {
+        "verse": 1,
+        "row": 2,
+        "word": 0,
+        "start": 56.82,
+        "end": 58.38
+      },
+      {
+        "verse": 1,
+        "row": 2,
+        "word": 1,
+        "start": 58.38,
+        "end": 59.23
+      },
+      {
+        "verse": 1,
+        "row": 2,
+        "word": 2,
+        "start": 59.23,
+        "end": 59.87
+      },
+      {
+        "verse": 1,
+        "row": 2,
+        "word": 3,
+        "start": 59.87,
+        "end": 61.35
+      },
+      {
+        "verse": 1,
+        "row": 2,
+        "word": 4,
+        "start": 61.35,
+        "end": 64.14
+      },
+      {
+        "verse": 1,
+        "row": 2,
+        "word": 5,
+        "start": 64.14,
+        "end": 66.06
+      },
+      {
+        "verse": 1,
+        "row": 3,
+        "word": 0,
+        "start": 66.72,
+        "end": 68.32
+      },
+      {
+        "verse": 1,
+        "row": 3,
+        "word": 1,
+        "start": 68.32,
+        "end": 69.08
+      },
+      {
+        "verse": 1,
+        "row": 3,
+        "word": 2,
+        "start": 69.08,
+        "end": 69.79
+      },
+      {
+        "verse": 1,
+        "row": 3,
+        "word": 3,
+        "start": 69.79,
+        "end": 71.31
+      },
+      {
+        "verse": 1,
+        "row": 3,
+        "word": 4,
+        "start": 71.31,
+        "end": 76.26
+      }
+    ],
+    "verseStart": [
+      1.36,
+      38.52
+    ],
+    "audio": "assets/songs/ich-bin-ein-armer-exuland.mp3",
+    "image": "assets/songs/usda-pom00006761.jpg",
+    "imageCredit": {
+      "title": "Belle Angevine pear",
+      "artist": "Deborah Griscom Passmore",
+      "source": "https://hdl.handle.net/10113/POM00006761",
+      "scan": "https://commons.wikimedia.org/wiki/File:Pomological_Watercolor_POM00006761.jpg",
+      "license": "Public domain (United States)",
+      "collection": "USDA Pomological Watercolor Collection, National Agricultural Library"
+    }
   }
 ];

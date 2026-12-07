@@ -1,4 +1,4 @@
 // Update this single value for each release: major.minor.patch.
-window.GermanWorksheetsVersion = '1.62.1';
+window.GermanWorksheetsVersion = '1.63.0';
 const versionLabel = document.getElementById('app-version');
 if (versionLabel) versionLabel.textContent = 'Version ' + window.GermanWorksheetsVersion;

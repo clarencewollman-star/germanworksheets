@@ -49,6 +49,9 @@ with tempfile.TemporaryDirectory() as directory:
     process = start()
     try:
         assert call('messages')[0] == 401
+        assert call('song-queue', authorized=False)[0] == 401
+        assert call('song-queue/import', {'files': []}, authorized=False)[0] == 401
+        assert call('song-queue/update', {}, authorized=False)[0] == 401
         assert call('daily-verses', authorized=False)[1] == {'verses': []}
         assert call('daily-verses', {'verses': [[43, 3, 16]]}, authorized=False)[0] == 401
         assert call('submit', {'message':'hello'}, {'Origin':'https://elsewhere.invalid'})[0] == 403
@@ -62,6 +65,26 @@ with tempfile.TemporaryDirectory() as directory:
         status, _, headers = call('login', {'username':'admin','password':'test-only-password'})
         assert status == 200 and 'HttpOnly' in headers['Set-Cookie'] and 'SameSite=Strict' in headers['Set-Cookie']
         cookie = headers['Set-Cookie'].split(';')[0]
+        metadata = {'sourceFolder':'C:/Music/Meine Melodien','files':[
+            {'filePath':'Meine Melodien/001 Beispiel.mp3','size':1000,'modified':1234},
+            {'filePath':'Meine Melodien/Unterordner/002 Lied.mp3','size':2000,'modified':2345}]}
+        assert call('song-queue/import', metadata, {'X-Feedback-Request':'0'})[0] == 403
+        assert call('song-queue/import', {'files':[{'filePath':'Music/../x.mp3','size':10,'modified':1}]})[0] == 400
+        assert call('song-queue/import', metadata)[1]['added'] == 2
+        rows = call('song-queue')[1]['songs']
+        assert len(rows) == 2 and rows[0]['title'] == 'Beispiel'
+        entry = rows[0]
+        update = {'id':entry['id'],'revision':entry['revision'],'title':'Beispiel','lyrics':'','state':'ready'}
+        assert call('song-queue/update', update)[0] == 400
+        lyrics = '1. Dies ist ein Lied.\n\n2. Das ist ein Vers.'
+        update['lyrics'] = lyrics
+        assert call('song-queue/update', update)[1]['lyrics'] == lyrics
+        assert call('song-queue/update', update)[0] == 409
+        assert call('song-queue/import', metadata)[1]['added'] == 0
+        ready = call('song-queue')[1]['songs'][0]
+        assert ready['lyrics'] == lyrics and ready['state'] == 'ready'
+        assert ready['sourceFolder'] == metadata['sourceFolder']
+        assert call('song-queue', authorized=False)[0] == 401
         assert call('daily-verses', {'verses': [[43, 3, 16]]}, {'X-Feedback-Request': '0'})[0] == 403
         for invalid in ([[1, 1, 1]], [[43, 3, 999]], [[True, 3, 16]], [['43', 3, 16]]):
             assert call('daily-verses', {'verses': invalid})[0] == 400
@@ -84,11 +107,14 @@ with tempfile.TemporaryDirectory() as directory:
         assert call('daily-verses', authorized=False)[1] == {'verses': saved}
         _, _, headers = call('login', {'username':'admin','password':'test-only-password'})
         cookie = headers['Set-Cookie'].split(';')[0]
+        assert call('song-queue')[1]['songs'][0]['lyrics'] == lyrics
+        assert call('song-queue')[1]['songs'][0]['state'] == 'ready'
         assert call(path)[1]['status'] == 'Resolved'
         assert call('delete', {'id':identifier})[0] == 200
         assert call(path+'/screenshot')[0] == 404
         assert call('logout', {})[0] == 200
         assert call('messages')[0] == 401
+        assert call('song-queue')[0] == 401
         assert call('daily-verses', {'verses': []})[0] == 401
         for _ in range(12):
             status, _, _ = call('submit', {'message':'test'})

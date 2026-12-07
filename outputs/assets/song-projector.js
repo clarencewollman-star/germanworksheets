@@ -1,69 +1,12 @@
 (() => {
   'use strict';
-  // Verbatim text of slide 1 in Weisen Lieder, with its original embedded
-  // recording. The fixed word cues were aligned against the German recording
-  // with two independent CTC speech models and checked against note onsets
-  // and phrase boundaries in the waveform.
-  // The recording repeats "im Himmel wär" at the end of each verse.
-  const lyrics = [
-    [
-      'Ach! wie betrübt sind fromme Seelen',
-      'Allhier in dieser Jammerwelt;',
-      'Wer kann ihr Leiden all’ erzählen,',
-      'Das sie fast stets gefangen hält,',
-      'Das schmerzet nun und kränket sehr;',
-      'Ach, wer nur bald im Himmel wär’!'
-    ],
-    [
-      'Ich mag mich, wo ich will, hinwenden,',
-      'Da seh’ ich nichts denn tausend Not,',
-      'Ein jeder hat sein Kreuz in Händen',
-      'Und sein bescheiden Tränenbrot,',
-      'Und das wird immer mehr und mehr;',
-      'Ach wenn ich nur im Himmel wär!'
-    ]
-  ];
-  // [start of each word ... , end of the phrase]. Seconds in the source MP3.
-  const timings = [
-    [
-      [0.48, 1.06, 1.58, 3.41, 4.55, 5.82, 8.29],
-      [8.76, 10.46, 10.96, 12.60, 15.34],
-      [16.00, 16.60, 17.32, 17.81, 20.28, 20.88, 23.82],
-      [24.34, 25.59, 26.14, 26.66, 27.98, 29.70, 31.28],
-      [31.93, 32.43, 33.81, 35.08, 36.01, 37.27, 39.38],
-      [40.03, 40.61, 41.28, 41.79, 43.10, 43.61, 44.86, 46.53]
-    ],
-    [
-      [53.78, 54.29, 54.95, 55.52, 56.85, 57.95, 58.57, 61.82],
-      [62.44, 63.66, 64.38, 64.83, 66.05, 66.64, 67.85, 69.44],
-      [70.08, 70.60, 71.83, 73.12, 74.29, 75.10, 75.65, 78.21],
-      [78.76, 79.92, 80.58, 82.89, 85.74],
-      [86.44, 87.02, 87.67, 88.39, 90.55, 91.31, 91.79, 93.74],
-      [94.54, 95.14, 95.86, 96.33, 97.64, 98.22, 99.47, 101.70]
-    ]
-  ];
-  const repeats = [[46.53, 47.14, 49.34, 51.48], [102.22, 102.84, 105.14, 107.64]];
-  const cues = [];
-  lyrics.forEach((lines, verse) => {
-    lines.forEach((line, row) => {
-      const words = line.split(' ');
-      const times = timings[verse][row];
-      if (times.length !== words.length + 1) throw new Error('Missing song timing');
-      words.forEach((_, word) => cues.push({
-        verse, row, word, start: times[word], end: times[word + 1]
-      }));
-    });
-    const last = lines.at(-1).split(' ').length;
-    for (let i = 0; i < 3; i++) {
-      cues.push({verse, row: lines.length - 1, word: last - 3 + i,
-        start: repeats[verse][i], end: repeats[verse][i + 1]});
-    }
-  });
   const $ = id => document.getElementById(id);
   const audio = $('song-audio'), player = $('song-player'), sheet = $('song-lyrics');
   const play = $('song-play'), position = $('song-position'), verseSelect = $('song-verse');
-  const font = $('song-font');
-  const verseStart = [0, 53.6];
+  const font = $('song-font'), select = $('song-select');
+  const previousSong = $('song-previous'), nextSong = $('song-next');
+  const songs = window.GermanWorksheetSongs;
+  let song = null, lyrics = [], cues = [], verseStart = [];
   let displayedVerse = -1, activeWord = null, frame = null;
   const encoders = {Fraktur: convertFraktur, Handschrift: convertHandschrift, Hand: convert};
   const timeLabel = value => {
@@ -71,7 +14,8 @@
     return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
   };
   function seek(time) {
-    const duration = Number.isFinite(audio.duration) ? audio.duration : 111.13;
+    if (!song) return;
+    const duration = Number.isFinite(audio.duration) ? audio.duration : song.duration;
     audio.currentTime = Math.max(0, Math.min(duration, time));
     sync();
   }
@@ -96,7 +40,8 @@
         // Encode each entire word to preserve the custom fonts' joins and final letters.
         span.textContent = encode(value);
         span.addEventListener('click', () => {
-          seek(timings[verse][row][word]);
+          const cue = cues.find(item => item.verse === verse && item.row === row && item.word === word);
+          if (cue) seek(cue.start);
         });
         lineEl.append(span);
       });
@@ -104,11 +49,13 @@
     });
   }
   function sync() {
+    if (!song) return;
     const time = audio.currentTime;
-    const duration = Number.isFinite(audio.duration) ? audio.duration : 111.13;
+    const duration = Number.isFinite(audio.duration) ? audio.duration : song.duration;
     position.value = String(time);
     $('song-time').value = timeLabel(time) + ' / ' + timeLabel(duration);
-    const verse = time >= verseStart[1] ? 1 : 0;
+    let verse = 0;
+    for (let i = 1; i < verseStart.length && time >= verseStart[i]; i++) verse = i;
     if (displayedVerse !== verse) render(verse);
     const cue = cues.find(item => item.verse === verse && time >= item.start && time < item.end);
     const next = cue ? sheet.querySelector('[data-word="' + cue.row + '-' + cue.word + '"]') : null;
@@ -132,12 +79,15 @@
     tick();
   }
   async function togglePlayback() {
+    if (!song) return;
     if (!audio.paused) { audio.pause(); return; }
+    const requestedSong = song;
     try {
       if (audio.ended) seek(0);
       await audio.play();
       $('song-error').hidden = true;
     } catch (error) {
+      if (song !== requestedSong) return;
       $('song-error').textContent = 'Unable to play the recording. Please try Play again.';
       $('song-error').hidden = false;
     }
@@ -148,7 +98,6 @@
     seek(verseStart[Number(verseSelect.value)]);
   });
   font.addEventListener('change', () => { render(displayedVerse); sync(); });
-  $('song-speed').addEventListener('change', event => { audio.playbackRate = Number(event.target.value); });
   position.addEventListener('input', () => seek(Number(position.value)));
   audio.addEventListener('loadedmetadata', () => {
     if (Number.isFinite(audio.duration)) position.max = String(audio.duration);
@@ -178,6 +127,63 @@
       togglePlayback();
     }
   });
-  render(0);
-  sync();
+  function selectSong(id) {
+    const selected = songs.find(value => value.id === id);
+    if (!selected) return;
+    audio.pause();
+    song = selected;
+    lyrics = song.lyrics;
+    cues = song.cues;
+    verseStart = [0, ...song.verseStart.slice(1)];
+    select.value = song.id;
+    const index = songs.indexOf(song);
+    const preceding = songs[index - 1], following = songs[index + 1];
+    previousSong.disabled = !preceding;
+    previousSong.title = preceding ? preceding.title : 'First song in the list';
+    nextSong.disabled = !following;
+    nextSong.title = following ? following.title : 'Last song in the list';
+    $('song-title').textContent = song.title;
+    const picture = $('song-image');
+    picture.hidden = !song.image;
+    if (song.image) picture.src = song.image;
+    else picture.removeAttribute('src');
+    const credit = $('song-art-credit'), attribution = song.imageCredit;
+    credit.hidden = !attribution;
+    if (attribution) {
+      credit.href = attribution.source;
+      credit.title = attribution.title + ' — ' + attribution.artist;
+      picture.title = attribution.title + ' — ' + attribution.artist;
+    } else {
+      credit.removeAttribute('href');
+      credit.removeAttribute('title');
+      picture.removeAttribute('title');
+    }
+    verseSelect.replaceChildren(...lyrics.map((_, verse) => new Option(String(verse + 1), String(verse))));
+    $('song-error').hidden = true;
+    position.max = String(song.duration);
+    position.value = '0';
+    audio.src = song.audio;
+    audio.load();
+    displayedVerse = -1;
+    render(0);
+    playbackState();
+  }
+  if (Array.isArray(songs) && songs.length) {
+    select.replaceChildren(...songs.map(item => new Option(item.title, item.id)));
+    select.addEventListener('change', () => selectSong(select.value));
+    previousSong.addEventListener('click', () => {
+      const preceding = songs[songs.indexOf(song) - 1];
+      if (preceding) selectSong(preceding.id);
+    });
+    nextSong.addEventListener('click', () => {
+      const following = songs[songs.indexOf(song) + 1];
+      if (following) selectSong(following.id);
+    });
+    const id = new URLSearchParams(location.search).get('song');
+    selectSong(songs.some(item => item.id === id) ? id : songs[0].id);
+  } else {
+    $('song-error').textContent = 'No songs have been added.';
+    $('song-error').hidden = false;
+    play.disabled = true;
+  }
 })();

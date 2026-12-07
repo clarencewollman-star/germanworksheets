@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 from PIL import Image, UnidentifiedImageError
+import song_queue
 
 DATA = Path(os.environ.get('FEEDBACK_DATA', '/data'))
 DATA.mkdir(parents=True, exist_ok=True)
@@ -60,6 +61,7 @@ with database() as db:
     CREATE TABLE IF NOT EXISTS daily_verses (id INTEGER PRIMARY KEY CHECK(id=1), verses TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS attempts_lookup ON attempts(identity, kind, created);
     ''')
+    song_queue.initialize(db)
     # Restarting the service revokes sessions, including after credential changes.
     db.execute('DELETE FROM sessions')
     db.execute('DELETE FROM setup')
@@ -222,6 +224,8 @@ class Handler(BaseHTTPRequestHandler):
             self.route(method)
         except RequestError as error:
             self.reply(error.code, {'error': error.message})
+        except song_queue.QueueError as error:
+            self.reply(error.code, {'error': error.message})
         except Exception:
             self.reply(500, {'error': 'The message could not be processed. Please try again.'})
 
@@ -310,6 +314,18 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200, {'ok': True}, self.cookie('', 0))
                 return
             self.authenticated(db)
+            if method == 'GET' and path == 'song-queue':
+                self.reply(200, song_queue.listing(db, ASSETS))
+                return
+            if method == 'POST' and path in ('song-queue/import', 'song-queue/update'):
+                data = self.body()
+                db.execute('BEGIN IMMEDIATE')
+                self.authenticated(db)
+                result = (song_queue.add_files(db, data, ASSETS) if path.endswith('/import')
+                          else song_queue.update(db, data, ASSETS))
+                db.commit()
+                self.reply(200, result)
+                return
             if method == 'GET' and path == 'account':
                 self.reply(200, {'username': db.execute('SELECT username FROM admin WHERE id=1').fetchone()[0]})
                 return

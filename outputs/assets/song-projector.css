@@ -1,6 +1,10 @@
 .song-back { margin: 0 0 10px; }
 .song-player { min-width: 0; }
 .song-controls { padding: 16px; margin-bottom: 18px; }
+.song-navigation { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 12px; }
+.song-choice { display: flex; flex: 1 1 320px; flex-direction: column; gap: 4px; max-width: 550px; min-width: 0; margin: 0 !important; }
+.song-choice select { width: 100%; }
+.song-nav-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .song-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .song-toolbar .song-field { display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .song-toolbar .song-field select { width: auto; }
@@ -17,15 +21,20 @@
 .song-word { display: inline; padding: 0.03em 0; background: transparent; color: inherit; border-radius: 0.10em; cursor: pointer; }
 .song-word:hover { box-shadow: inset 0 -0.045em 0 #c99b38; }
 .song-word.is-current { background: #ffdf70; color: #171717; box-shadow: 0 0 0.09em 0.035em #ffdf70; }
-.song-flower { width: clamp(60px, 9vw, 130px); height: auto; max-height: 390px; object-fit: contain; }
+.song-flower { width: clamp(90px, 14vw, 200px); height: auto; max-height: 480px; object-fit: contain; }
 .song-help { margin-top: 12px; font-size: 14px; }
 .song-help p { margin: 0 0 8px; }
 .song-player:fullscreen { display: flex; flex-direction: column; padding: 10px; background: #fff; color: #263347; }
-.song-player:fullscreen .song-controls { flex: 0 0 auto; margin-bottom: 8px; padding: 9px 14px; }
+.song-player:fullscreen .song-controls { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-end; flex: 0 0 auto; gap: 8px 14px; margin-bottom: 8px; padding: 9px 14px; }
+.song-player:fullscreen .song-choice { display: none; }
+.song-player:fullscreen .song-toolbar { order: 0; flex: 1 1 auto; }
+.song-player:fullscreen .song-navigation { order: 1; margin: 0 0 0 auto; }
+.song-player:fullscreen .song-progress { order: 2; flex: 1 0 100%; padding-top: 0; }
+.song-player:fullscreen #song-error { order: 3; flex: 1 0 100%; }
 .song-player:fullscreen .song-stage { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .song-player:fullscreen .song-sheet { padding: 12px 24px; }
 .song-player:fullscreen #song-lyrics { font-size: clamp(24px, min(4vw, 7.7vh), 76px); }
-.song-player:fullscreen .song-flower { max-height: 45vh; }
+.song-player:fullscreen .song-flower { width: clamp(110px, 15vw, 230px); max-height: 55vh; }
 .song-player:fullscreen .song-help { display: none; }
 @media (max-width: 700px) {
   .song-toolbar { gap: 8px; }

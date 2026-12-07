@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <base href="/">
+  <title>Song preparation · German Worksheets</title>
+  <script src="assets/generated/theme.83c90c9eba70.js"></script>
+  <link rel="stylesheet" href="assets/generated/adminlte.min.f96a340f2a46.css">
+  <link rel="stylesheet" href="assets/generated/app-theme.f284a7b00f4d.css">
+  <link rel="stylesheet" href="assets/generated/song-queue.75cbdae0bec0.css">
+</head>
+<body>
+<main>
+  <div class="queue-back"><a href="/admin">← Admin</a></div>
+  <h1>Song preparation</h1>
+  <p id="queue-auth" role="status">Checking your admin sign-in…</p>
+  <section id="queue-private" hidden>
+    <section class="card queue-setup">
+      <div class="queue-setup-heading">
+        <div><h2>Recording collection</h2><p>Choose a folder of MP3s. Your filenames, lyrics and progress are saved privately here. The MP3 files stay on your computer until you ask me to process them.</p></div>
+        <button type="button" id="queue-refresh">Refresh</button>
+      </div>
+      <div class="queue-import-row">
+        <label class="queue-source">Folder location on your computer (optional)
+          <input id="queue-source" type="text" placeholder="C:\…\Your recordings" maxlength="1000">
+        </label>
+        <button type="button" id="queue-choose" class="primary">Choose MP3 folder</button>
+        <input type="file" id="queue-folder" webkitdirectory multiple hidden>
+        <button type="button" id="queue-export" disabled>Export ready songs</button>
+      </div>
+      <p class="queue-note">Select the same folder again to add any new recordings or listen to them here. Saved lyrics and progress will remain.</p>
+      <p id="queue-status" role="status" aria-live="polite"></p>
+    </section>
+    <div class="queue-totals" id="queue-totals" aria-label="Song progress"></div>
+    <div class="queue-workspace">
+      <section class="card queue-list-panel">
+        <div class="queue-filters">
+          <label>Find a song <input id="queue-search" type="search" placeholder="Search recordings"></label>
+          <label>Status <select id="queue-filter"><option value="all">All songs</option><option value="missing">Needs lyrics</option><option value="draft">Draft</option><option value="ready">Ready</option><option value="processed">Processed</option><option value="skipped">Skipped</option></select></label>
+        </div>
+        <div class="queue-list" id="queue-list" aria-label="Recordings"></div>
+        <p id="queue-list-count" class="queue-note"></p>
+        <button type="button" id="queue-more" hidden>Show more</button>
+      </section>
+      <section class="card queue-editor-panel">
+        <div id="queue-empty"><h2>Lyrics</h2><p>Choose a recording from the list to add its lyrics.</p></div>
+        <form id="queue-editor" hidden>
+          <div class="queue-editor-heading"><h2>Lyrics</h2><span id="queue-editor-badge" class="queue-badge"></span></div>
+          <p id="queue-file" class="queue-note"></p>
+          <audio id="queue-audio" controls preload="none" hidden></audio>
+          <p id="queue-audio-note" class="queue-note">Choose the recording folder on this computer to listen to the MP3.</p>
+          <label for="queue-title">Song title</label>
+          <input type="text" id="queue-title" maxlength="250" required>
+          <label for="queue-lyrics">Song lyrics</label>
+          <textarea id="queue-lyrics" rows="14" maxlength="30000" placeholder="1. First verse…&#10;&#10;2. Second verse…" lang="de" spellcheck="false"></textarea>
+          <p class="queue-note">Include all verses and repeats as sung. Leave a blank line between verses.</p>
+          <label for="queue-state">Status</label>
+          <select id="queue-state">
+            <option value="draft">Draft / not ready</option>
+            <option value="ready">Ready to process</option>
+            <option value="processed">Processed</option>
+            <option value="skipped">Skipped</option>
+          </select>
+          <div class="queue-editor-actions">
+            <button type="button" class="primary" id="queue-ready">Save &amp; mark ready</button>
+            <button type="submit" id="queue-save">Save changes</button>
+            <button type="button" id="queue-next">Save &amp; next →</button>
+            <a id="queue-projector" class="btn btn-outline-secondary" href="song-projector.html" hidden>Open projector ↗</a>
+          </div>
+          <p id="queue-editor-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+    </div>
+  </section>
+</main>
+<script src="assets/generated/admin-song-queue.db2ec77cdf41.js"></script>
+<script src="assets/generated/app-shell.2e0e7f3ac71f.js"></script>
+<script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script>
+<script src="assets/generated/version.a42952c1f8e1.js"></script>
+</body>
+</html>

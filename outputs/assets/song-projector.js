@@ -8,6 +8,7 @@
   const songs = window.GermanWorksheetSongs;
   let song = null, lyrics = [], cues = [], verseStart = [];
   let displayedVerse = -1, activeWord = null, frame = null;
+  let fitFrame = null;
   const encoders = {Fraktur: convertFraktur, Handschrift: convertHandschrift, Hand: convert};
   const timeLabel = value => {
     const seconds = Math.max(0, Math.floor(value));
@@ -19,11 +20,28 @@
     audio.currentTime = Math.max(0, Math.min(duration, time));
     sync();
   }
+  function fitLyrics() {
+    if (fitFrame !== null) cancelAnimationFrame(fitFrame);
+    fitFrame = requestAnimationFrame(() => {
+      fitFrame = null;
+      sheet.style.removeProperty('--song-fit-size');
+      if (document.fullscreenElement !== player) return;
+      const container = sheet.parentElement;
+      const style = getComputedStyle(container);
+      const available = container.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      const size = parseFloat(getComputedStyle(sheet).fontSize);
+      // Extra wrapped lines in wide handwriting fonts must fit too.
+      if (sheet.offsetHeight > available && available > 0) {
+        sheet.style.setProperty('--song-fit-size', Math.max(14, Math.floor(size * (available - 4) / sheet.offsetHeight)) + 'px');
+      }
+    });
+  }
   function render(verse) {
     displayedVerse = verse;
     verseSelect.value = String(verse);
     $('song-verse-label').textContent = 'Verse ' + (verse + 1) + ' of ' + lyrics.length;
     sheet.style.fontFamily = font.value + (font.value === 'Arial' ? ', sans-serif' : ', serif');
+    sheet.style.setProperty('--song-line-count', String(lyrics[verse].length));
     const encode = encoders[font.value] || (value => value);
     sheet.replaceChildren();
     activeWord = null;
@@ -47,6 +65,8 @@
       });
       sheet.append(lineEl);
     });
+    fitLyrics();
+    document.fonts.ready.then(fitLyrics);
   }
   function sync() {
     if (!song) return;
@@ -119,7 +139,9 @@
   });
   document.addEventListener('fullscreenchange', () => {
     full.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+    fitLyrics();
   });
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitLyrics).observe(sheet.parentElement);
   document.addEventListener('keydown', event => {
     if (event.code === 'Space' && !event.repeat &&
         !event.target.closest('button, input, select, textarea, a, [contenteditable], summary')) {

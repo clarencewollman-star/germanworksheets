@@ -32,8 +32,9 @@
 .song-player:fullscreen .song-progress { order: 2; flex: 1 0 100%; padding-top: 0; }
 .song-player:fullscreen #song-error { order: 3; flex: 1 0 100%; }
 .song-player:fullscreen .song-stage { flex: 1 1 auto; min-height: 0; overflow: auto; }
-.song-player:fullscreen .song-sheet { padding: 12px 24px; }
-.song-player:fullscreen #song-lyrics { font-size: clamp(24px, min(4vw, 7.7vh), 76px); }
+.song-player:fullscreen .song-stage-heading { flex: 0 0 auto; }
+.song-player:fullscreen .song-sheet { padding: 12px 24px; min-height: 0; container-type: size; }
+.song-player:fullscreen #song-lyrics { font-size: min(var(--song-fit-size, 76px), clamp(21px, min(4vw, 7.7vh, calc((100cqh - 8px) / (1.37 * var(--song-line-count, 5)))), 76px)); }
 .song-player:fullscreen .song-flower { width: clamp(110px, 15vw, 230px); max-height: 55vh; }
 .song-player:fullscreen .song-help { display: none; }
 @media (max-width: 700px) {

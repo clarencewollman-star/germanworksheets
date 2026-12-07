@@ -130,6 +130,7 @@
     $('song-error').hidden = false;
   });
   const full = $('song-fullscreen');
+  const stage = sheet.closest('.song-stage');
   if (!document.fullscreenEnabled) full.hidden = true;
   full.addEventListener('click', async () => {
     try {
@@ -139,16 +140,33 @@
   });
   document.addEventListener('fullscreenchange', () => {
     full.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+    if (document.fullscreenElement === player) stage.focus({preventScroll: true});
     fitLyrics();
   });
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitLyrics).observe(sheet.parentElement);
   document.addEventListener('keydown', event => {
-    if (event.code === 'Space' && !event.repeat &&
+    if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+    const key = event.key && event.key !== 'Unidentified' ? event.key : event.code;
+    const editing = event.target.closest('input, select, textarea, [contenteditable]');
+    const paging = key === 'PageDown' || key === 'PageUp';
+    const forwards = key === 'ArrowRight' || key === 'PageDown';
+    const backwards = key === 'ArrowLeft' || key === 'PageUp';
+    if ((forwards || backwards) && (!editing || (paging && document.fullscreenElement === player))) {
+      event.preventDefault();
+      if (!event.repeat) stepSong(forwards ? 1 : -1);
+      return;
+    }
+    if ((key === ' ' || key === 'Space') &&
         !event.target.closest('button, input, select, textarea, a, [contenteditable], summary')) {
       event.preventDefault();
-      togglePlayback();
+      if (!event.repeat) togglePlayback();
     }
   });
+  function stepSong(delta) {
+    if (!song) return;
+    const following = songs[songs.indexOf(song) + delta];
+    if (following) selectSong(following.id);
+  }
   function selectSong(id) {
     const selected = songs.find(value => value.id === id);
     if (!selected) return;
@@ -193,14 +211,8 @@
   if (Array.isArray(songs) && songs.length) {
     select.replaceChildren(...songs.map(item => new Option(item.title, item.id)));
     select.addEventListener('change', () => selectSong(select.value));
-    previousSong.addEventListener('click', () => {
-      const preceding = songs[songs.indexOf(song) - 1];
-      if (preceding) selectSong(preceding.id);
-    });
-    nextSong.addEventListener('click', () => {
-      const following = songs[songs.indexOf(song) + 1];
-      if (following) selectSong(following.id);
-    });
+    previousSong.addEventListener('click', () => stepSong(-1));
+    nextSong.addEventListener('click', () => stepSong(1));
     const id = new URLSearchParams(location.search).get('song');
     selectSong(songs.some(item => item.id === id) ? id : songs[0].id);
   } else {

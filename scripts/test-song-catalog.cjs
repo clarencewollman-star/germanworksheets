@@ -12,6 +12,9 @@ for (const song of songs) {
   assert.match(song.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
   assert.ok(!ids.has(song.id)); ids.add(song.id);
   assert.ok(song.title && song.duration > 0);
+  if ('songNumber' in song) {
+    assert.ok(Number.isSafeInteger(song.songNumber) && song.songNumber > 0, song.id + ': invalid source song number');
+  }
   for (const asset of [song.audio, song.image].filter(Boolean)) {
     assert.ok(asset.startsWith('assets/songs/'));
     assert.ok(!asset.includes('..'));

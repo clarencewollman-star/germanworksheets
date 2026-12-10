@@ -51,6 +51,7 @@
     get('display-control').hidden = numbers;
     get('case-control').hidden = kind !== 'letters' || pictures;
     get('font-control').hidden = pictures;
+    get('free-center').disabled = Number(get('size').value) % 2 === 0;
   }
 
   function clearResult() {
@@ -131,17 +132,101 @@
     });
   }
 
+  // All decorations sit outside the playing grid and are drawn as thin,
+  // monochrome strokes so the printable cards do not lose space or use a
+  // large amount of ink. The caller checklist is deliberately left plain.
+  function paintBorder(ctx, style, x, y, w, h) {
+    if (style === 'plain') return;
+    const right = x + w;
+    const bottom = y + h;
+    ctx.save();
+    ctx.strokeStyle = ctx.fillStyle = ink;
+    ctx.lineWidth = .9;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    function line(x1, y1, x2, y2) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+    function openFrame(gap) {
+      line(x + gap, y, right - gap, y);
+      line(right, y + gap, right, bottom - gap);
+      line(right - gap, bottom, x + gap, bottom);
+      line(x, bottom - gap, x, y + gap);
+    }
+    function corners(draw) {
+      for (const [cx, cy, sx, sy] of [
+        [x, y, 1, 1], [right, y, -1, 1],
+        [x, bottom, 1, -1], [right, bottom, -1, -1]
+      ]) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(sx, sy);
+        draw();
+        ctx.restore();
+      }
+    }
+    if (style === 'double') {
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(x, y, w, h);
+      ctx.lineWidth = .65;
+      ctx.strokeRect(x + 4, y + 4, w - 8, h - 8);
+    } else if (style === 'leaves') {
+      openFrame(27);
+      corners(() => {
+        ctx.stroke(new Path2D('M0 25Q1 2 25 0 M2 16Q10 16 10 9Q2 8 2 16Z M10 10Q18 13 20 6Q14 4 10 10Z M15 4Q16 -2 23 -1Q24 4 15 4Z M0 22Q-5 18 -2 13Q5 15 0 22Z M6 10Q2 3 7 1Q12 5 6 10Z'));
+      });
+    } else if (style === 'stitch') {
+      ctx.setLineDash([4, 3.5]);
+      ctx.strokeRect(x, y, w, h);
+      ctx.setLineDash([]);
+      corners(() => {
+        ctx.lineWidth = 1.35;
+        ctx.stroke(new Path2D('M0 10V0H10'));
+      });
+    } else if (style === 'stars') {
+      openFrame(11);
+      corners(() => {
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const angle = -Math.PI / 2 + i * Math.PI / 5;
+          const r = i % 2 ? 2.3 : 5.5;
+          const px = Math.cos(angle) * r, py = Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      });
+      for (const [cx, cy] of [[x + w / 2, y], [right, y + h / 2], [x + w / 2, bottom], [x, y + h / 2]]) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 2.7, 0, Math.PI * 2);
+        ctx.fillStyle = 'white';
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   function paintCard(ctx, card, number, top, options) {
-    const {size, pictures, font, casing, kind, images} = options;
-    const left = 60;
+    const {size, pictures, font, casing, kind, images, border, freeCenter} = options;
+    const decorated = border !== 'plain';
+    const left = decorated ? 68 : 60;
     const gridWidth = width - left * 2;
-    const gridHeight = 300;
+    const gridHeight = decorated ? 292 : 300;
     const cellWidth = gridWidth / size;
     const cellHeight = gridHeight / size;
-    const gridTop = top + 28;
-    const freeIndex = size % 2 ? Math.floor(size * size / 2) : -1;
+    const gridTop = top + (decorated ? 30 : 28);
+    const freeIndex = freeCenter ? Math.floor(size * size / 2) : -1;
     const encode = {Fraktur: convertFraktur, Hand: convert, Handschrift: convertHandschrift}[font];
 
+    if (decorated) {
+      paintBorder(ctx, border, 46, top - 9, width - 92, gridHeight + (gridTop - top) + 23);
+    }
     ctx.fillStyle = ink;
     ctx.font = 'bold 19px Arial';
     ctx.fillText('Bingo', left, top + 18);
@@ -242,8 +327,10 @@
       const players = get('players').valueAsNumber;
       const font = get('font').value;
       const casing = get('case').value;
+      const border = get('border').value;
+      const freeCenter = size % 2 === 1 && get('free-center').checked;
       const pictures = kind !== 'numbers' && get('display').value === 'pictures';
-      const playableSquares = size * size - size % 2;
+      const playableSquares = size * size - (freeCenter ? 1 : 0);
       const pool = readPool(kind);
       if (pool.length < playableSquares) {
         throw new Error(`Choose at least ${playableSquares} different entries for a ${size} × ${size} card. You have ${pool.length}.`);
@@ -264,7 +351,7 @@
         await document.fonts.load('40px ' + font);
       }
 
-      const options = {size, pictures, font, casing, kind, images};
+      const options = {size, pictures, font, casing, kind, images, border, freeCenter};
       const pages = [];
       canvas = document.createElement('canvas');
       canvas.width = width * scale;
@@ -279,7 +366,7 @@
         clearPage();
         paintCard(ctx, cards[i], i + 1, 36, options);
         if (cards[i + 1]) {
-          paintCard(ctx, cards[i + 1], i + 2, 408, options);
+          paintCard(ctx, cards[i + 1], i + 2, border === 'plain' ? 408 : 432, options);
           ctx.strokeStyle = '#8a938d';
           ctx.lineWidth = .6;
           ctx.setLineDash([4, 4]);

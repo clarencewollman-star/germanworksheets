@@ -14,6 +14,7 @@ import sys
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
+from song_numbers import source_song_number, valid_song_number
 
 RATE = 16000
 MODEL_SPECS = (
@@ -361,6 +362,9 @@ def prepare(audio_path, text_path, models):
             'lyrics': verses, 'cues': cues,
             'verseStart': [next(c['start'] for c in cues if c['verse'] == v) for v in range(len(verses))],
             'audio': f'assets/songs/{song_id}.mp3', 'image': None}
+    number = source_song_number(audio_path.name)
+    if number is not None:
+        song['songNumber'] = number
     image = next((audio_path.with_suffix(ext) for ext in ('.jpg','.jpeg','.png')
                   if audio_path.with_suffix(ext).exists()), None)
     if image:
@@ -417,6 +421,13 @@ def install_drafts(review_dir, assets):
             print(f'Skipping unapproved draft: {path.name}')
             continue
         song = draft['song']
+        # Reprocessing an installed tune via a normalized temporary filename
+        # must not discard its original MP3 number.
+        previous = by_id.get(song['id'], {})
+        if not valid_song_number(song.get('songNumber')):
+            song.pop('songNumber', None)
+            if valid_song_number(previous.get('songNumber')):
+                song['songNumber'] = previous['songNumber']
         for field in ('audio', 'image'):
             if song.get(field):
                 rel = Path(song[field])
@@ -430,6 +441,16 @@ def install_drafts(review_dir, assets):
         print('Accepted:', song['title'])
     catalog.write_text(CATALOG_PREFIX + json.dumps(list(by_id.values()), ensure_ascii=False, indent=2) + ';\n',
                        encoding='utf8')
+
+
+def apply_staged_song_number(song, staged):
+    # Staged MP3s are renamed after the title; only the original filename
+    # recorded in the private staging manifest is authoritative.
+    if song['id'] in staged:
+        song.pop('songNumber', None)
+        number = staged[song['id']].get('songNumber')
+        if valid_song_number(number):
+            song['songNumber'] = number
 
 
 def main():
@@ -453,11 +474,14 @@ def main():
         download_models(args.models)
     models = [SpeechModel(args.models, spec) for spec in MODEL_SPECS]
     args.review.mkdir(parents=True, exist_ok=True)
+    staged_manifest = args.input / 'queue-staged.json'
+    staged = {row['songId']: row for row in json.loads(staged_manifest.read_text(encoding='utf8'))} if staged_manifest.exists() else {}
     failed = False
     for mp3 in sorted(args.input.glob('*.mp3')):
         try:
             song, report, image = prepare(mp3, mp3.with_suffix('.txt'), models)
             id_ = song['id']
+            apply_staged_song_number(song, staged)
             shutil.copyfile(mp3, args.review / f'{id_}.mp3')
             if image:
                 shutil.copyfile(image, args.review / Path(song['image']).name)

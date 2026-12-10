@@ -5,6 +5,7 @@ import json
 from pathlib import Path, PurePosixPath
 import re
 import shutil
+from song_numbers import source_song_number
 
 
 def slug(title):
@@ -56,7 +57,11 @@ def stage(manifest, destination, override=None, only=None, assets=Path('outputs/
         mp3, txt = destination / (stem+'.mp3'), destination / (stem+'.txt')
         shutil.copyfile(source, mp3)
         txt.write_text('Title: '+title+'\n\n'+lyrics+'\n',encoding='utf8')
-        staged.append({'queueId':row['id'],'revision':row['revision'],'songId':stem,'title':title})
+        record = {'queueId':row['id'],'revision':row['revision'],'songId':stem,'title':title}
+        number = source_song_number(path.name)
+        if number is not None:
+            record['songNumber'] = number
+        staged.append(record)
     (destination/'queue-staged.json').write_text(json.dumps(staged,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     return staged
 

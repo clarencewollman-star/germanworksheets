@@ -1,0 +1,54 @@
+[
+  {
+    "id": "sheep",
+    "title": "Sheep on grass",
+    "author": "Erik Karits",
+    "license": "CC0 1.0",
+    "date": "2020",
+    "source": "https://commons.wikimedia.org/wiki/File:Sheep_on_grass.jpg"
+  },
+  {
+    "id": "boy-in-tree",
+    "title": "Vom Kletterbüblein, Deutsche Fibel (1905), page 51",
+    "author": "P. Müller, J. A. Völker, V. Funk (eds.); illustration artist uncredited",
+    "institution": "Stiftung Pestalozzianum, AL 162 hh",
+    "license": "Public Domain Mark 1.0 (verified library METS rights metadata)",
+    "date": "1905",
+    "source": "https://doi.org/10.3931/e-rara-97276",
+    "page": "https://www.e-rara.ch/stp/content/zoom/27211375",
+    "rights": "https://www.e-rara.ch/oai?verb=GetRecord&metadataPrefix=mets&identifier=27211314"
+  },
+  {
+    "id": "apple-watercolor",
+    "title": "Coffelt apple",
+    "author": "Deborah Griscom Passmore",
+    "institution": "USDA Pomological Watercolor Collection, National Agricultural Library",
+    "license": "Public domain (United States)",
+    "date": "1901",
+    "source": "https://commons.wikimedia.org/wiki/File:Pomological_Watercolor_POM00001647.jpg"
+  },
+  {
+    "id": "white-horse",
+    "title": "White Horse in Pasture",
+    "author": "Jacques-Laurent Agasse",
+    "license": "Public domain artwork",
+    "date": "1806–1807",
+    "source": "https://commons.wikimedia.org/wiki/File:White_Horse_in_Pasture.jpg"
+  },
+  {
+    "id": "wood-chair",
+    "title": "Wooden chair (1897 book illustration)",
+    "author": "Firkin (uploader)",
+    "license": "CC0 1.0",
+    "date": "1897; uploaded 2015",
+    "source": "https://openclipart.org/detail/223784/wooden-chair"
+  },
+  {
+    "id": "armchair",
+    "title": "Armchair - lineart",
+    "author": "frankes",
+    "license": "CC0 1.0",
+    "date": "2016",
+    "source": "https://openclipart.org/detail/245457/armchair-lineart"
+  }
+]

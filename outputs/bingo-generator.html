@@ -73,6 +73,15 @@
             <option value="Handschrift">Handschrift</option>
           </select>
         </label>
+        <label>Border style
+          <select id="bingo-border">
+            <option value="plain">Plain</option>
+            <option value="double" selected>Classic double rule</option>
+            <option value="leaves">Alpine leaves</option>
+            <option value="stitch">Stitched edge</option>
+            <option value="stars">Stars and dots</option>
+          </select>
+        </label>
       </div>
       <details id="bingo-pool" hidden>
         <summary id="bingo-pool-summary">Choose entries</summary>
@@ -83,7 +92,10 @@
         <div class="bingo-choices" id="bingo-letters"></div>
         <div class="bingo-choices" id="bingo-sounds" hidden></div>
       </details>
-      <div><label><input type="checkbox" id="bingo-caller" checked> Include caller checklist</label></div>
+      <div class="d-flex flex-wrap gap-3 align-items-center">
+        <label><input type="checkbox" id="bingo-free-center" checked disabled> Free center square <small>(3 × 3 or 5 × 5)</small></label>
+        <label><input type="checkbox" id="bingo-caller" checked> Include caller checklist</label>
+      </div>
       <div class="bingo-row">
         <button class="primary" type="submit">Create cards</button>
         <button type="button" id="bingo-save" disabled>Save PDF</button>
@@ -98,11 +110,11 @@
 <script src="assets/generated/reader-cards.63420fdb78d1.js"></script>
 <script src="assets/generated/reader-pictures.1cf63a4e93d6.js"></script>
 <script src="assets/generated/pdf.d5e66aedb03b.js"></script>
-<script src="assets/generated/bingo.d62254fbde73.js"></script>
+<script src="assets/generated/bingo.ec9b8063ac35.js"></script>
 <script src="assets/generated/settings.f338bba8fd5b.js"></script>
 <script src="assets/generated/app-shell.2e0e7f3ac71f.js"></script>
 <script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script>
-<script src="assets/generated/version.f0ff04071ade.js"></script>
+<script src="assets/generated/version.87e2aa54fb4a.js"></script>
 <script src="assets/generated/update-check.3c11939acad8.js"></script>
 <script src="assets/generated/feedback.8f238172d090.js"></script>
 </body>

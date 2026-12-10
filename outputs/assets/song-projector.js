@@ -5,7 +5,18 @@
   const play = $('song-play'), position = $('song-position'), verseSelect = $('song-verse');
   const font = $('song-font'), select = $('song-select');
   const previousSong = $('song-previous'), nextSong = $('song-next');
-  const songs = window.GermanWorksheetSongs;
+  const songNumber = item => Number.isSafeInteger(item.songNumber) && item.songNumber > 0 ? item.songNumber : null;
+  const songs = Array.isArray(window.GermanWorksheetSongs) ? [...window.GermanWorksheetSongs].sort((a, b) => {
+    const first = songNumber(a) ?? Infinity, second = songNumber(b) ?? Infinity;
+    return first === second ? 0 : first < second ? -1 : 1;
+  }) : [];
+  const songTitle = item => {
+    const number = songNumber(item);
+    if (number === null) return item.title;
+    // A supplied title may already include the original song number.
+    return new RegExp('^' + number + '(?:\\s|[.\u2013-])').test(item.title)
+      ? item.title : number + '. ' + item.title;
+  };
   let song = null, lyrics = [], cues = [], verseStart = [];
   let displayedVerse = -1, activeWord = null, frame = null;
   let fitFrame = null;
@@ -179,10 +190,10 @@
     const index = songs.indexOf(song);
     const preceding = songs[index - 1], following = songs[index + 1];
     previousSong.disabled = !preceding;
-    previousSong.title = preceding ? preceding.title : 'First song in the list';
+    previousSong.title = preceding ? songTitle(preceding) : 'First song in the list';
     nextSong.disabled = !following;
-    nextSong.title = following ? following.title : 'Last song in the list';
-    $('song-title').textContent = song.title;
+    nextSong.title = following ? songTitle(following) : 'Last song in the list';
+    $('song-title').textContent = songTitle(song);
     const picture = $('song-image');
     picture.hidden = !song.image;
     if (song.image) picture.src = song.image;
@@ -209,7 +220,7 @@
     playbackState();
   }
   if (Array.isArray(songs) && songs.length) {
-    select.replaceChildren(...songs.map(item => new Option(item.title, item.id)));
+    select.replaceChildren(...songs.map(item => new Option(songTitle(item), item.id)));
     select.addEventListener('change', () => selectSong(select.value));
     previousSong.addEventListener('click', () => stepSong(-1));
     nextSong.addEventListener('click', () => stepSong(1));

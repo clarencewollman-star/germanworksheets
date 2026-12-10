@@ -40,6 +40,21 @@ Include any repeated verses or refrains, even if the printed original does not
 repeat them. Preserve spelling and punctuation in normal German Unicode; the
 projector handles the site's Fraktur and cursive encodings.
 
+If the original recording starts with a collection number (for example,
+`207 Wenn endlich eh es Zion meint 2.mp3`), the importer saves that leading
+number as `songNumber`. The projector displays it before the title and
+sorts songs numerically. A trailing take or copy number is not a song
+number. The admin queue's staging step preserves the original number even
+when renaming the recording to its title. To recover numbers for existing
+installed recordings, compare the actual MP3 bytes against the collection:
+
+```powershell
+python scripts/backfill-song-numbers.py "C:/path/to/original/MP3s"
+```
+
+The backfill changes metadata only for exact recording matches with an
+unambiguous leading number. It never renames or replaces audio.
+
 If no picture is supplied, the installer selects an unused illustration from
 the public-domain [USDA Pomological Watercolor Collection](https://search.nal.usda.gov/discovery/collectionDiscovery?vid=01NAL_INST:MAIN&collectionId=81279629860007426).
 The local `scripts/song-artwork/` bank contains original USDA scans resized

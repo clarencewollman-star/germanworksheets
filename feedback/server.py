@@ -13,10 +13,11 @@ from contextlib import contextmanager
 from functools import cache
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from PIL import Image, UnidentifiedImageError
 import song_queue
+import analytics
 
 DATA = Path(os.environ.get('FEEDBACK_DATA', '/data'))
 DATA.mkdir(parents=True, exist_ok=True)
@@ -62,6 +63,7 @@ with database() as db:
     CREATE INDEX IF NOT EXISTS attempts_lookup ON attempts(identity, kind, created);
     ''')
     song_queue.initialize(db)
+    analytics.initialize(db)
     # Restarting the service revokes sessions, including after credential changes.
     db.execute('DELETE FROM sessions')
     db.execute('DELETE FROM setup')
@@ -143,7 +145,7 @@ class Handler(BaseHTTPRequestHandler):
                           (self.token(), int(time.time()))).fetchone():
             raise RequestError(401, 'Please sign in.')
 
-    def body(self):
+    def body(self, maximum=MAX_BODY):
         # JSON and a custom header prevent cross-origin form submissions.
         if self.headers.get('X-Feedback-Request') != '1' or self.headers.get_content_type() != 'application/json':
             raise RequestError(403, 'Reload this page and try again.')
@@ -152,8 +154,8 @@ class Handler(BaseHTTPRequestHandler):
             raise RequestError(403, 'This request must come from the website.')
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            if length <= 0 or length > MAX_BODY:
-                raise RequestError(413, 'Choose a screenshot smaller than 5 MB.')
+            if length <= 0 or length > maximum:
+                raise RequestError(413, 'Choose a screenshot smaller than 5 MB.' if maximum == MAX_BODY else 'Request too large.')
             value = json.loads(self.rfile.read(length))
             if not isinstance(value, dict):
                 raise ValueError()
@@ -232,6 +234,21 @@ class Handler(BaseHTTPRequestHandler):
     def route(self, method):
         path = urlparse(self.path).path.removeprefix(PREFIX).strip('/')
         with database() as db:
+            if method == 'POST' and path == 'analytics/event':
+                data = self.body(1024)
+                if not analytics.validate(data):
+                    raise RequestError(400, 'Unknown analytics event.')
+                # Authenticated administrators, privacy signals and common automated clients
+                # are excluded. No IP, user agent, URL, cookie or identifiers are stored here.
+                agent = self.headers.get('User-Agent', '').lower()
+                admin = db.execute('SELECT 1 FROM sessions WHERE token=? AND expires>?',
+                                   (self.token(), int(time.time()))).fetchone()
+                if (not admin and self.headers.get('DNT') != '1' and self.headers.get('Sec-GPC') != '1'
+                        and not any(marker in agent for marker in ('bot', 'crawler', 'spider', 'headless', 'slurp'))):
+                    analytics.record(db, data)
+                    db.commit()
+                self.reply(200, {'ok': True})
+                return
             if method == 'GET' and path == 'daily-verses':
                 row = db.execute('SELECT verses FROM daily_verses WHERE id=1').fetchone()
                 self.reply(200, {'verses': json.loads(row['verses']) if row else []})
@@ -314,6 +331,13 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200, {'ok': True}, self.cookie('', 0))
                 return
             self.authenticated(db)
+            if method == 'GET' and path == 'analytics':
+                query = parse_qs(urlparse(self.path).query, keep_blank_values=True)
+                selected = query.get('days', ['30'])
+                if len(selected) != 1 or selected[0] not in tuple(str(n) for n in analytics.RANGES):
+                    raise RequestError(400, 'Choose a supported date range.')
+                self.reply(200, analytics.summary(db, int(selected[0])))
+                return
             if method == 'GET' and path == 'song-queue':
                 self.reply(200, song_queue.listing(db, ASSETS))
                 return

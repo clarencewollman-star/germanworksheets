@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="assets/generated/adminlte.min.f96a340f2a46.css">
   <link rel="stylesheet" href="assets/generated/app-theme.f284a7b00f4d.css">
   <link rel="stylesheet" href="assets/generated/fonts.66af5ca7de04.css">
-  <link rel="stylesheet" href="assets/generated/song-projector.fd953bb69541.css">
+  <link rel="stylesheet" href="assets/generated/song-projector.74c3389685d7.css">
 </head>
 <body>
 <main>
@@ -17,33 +17,40 @@
   <h1>Song Projector</h1>
   <section class="song-player" id="song-player" aria-label="Song follow-along player">
     <div class="card song-controls">
-      <div class="song-navigation">
-        <label class="song-field song-choice">Song
+      <div class="song-toolbar">
+        <label class="song-field song-choice">
+          <span class="visually-hidden">Song</span>
           <select id="song-select" aria-label="Song"></select>
         </label>
-        <div class="song-nav-buttons" role="group" aria-label="Song navigation">
-          <button type="button" id="song-previous" disabled>← Previous song</button>
-          <button type="button" id="song-next" disabled>Next song →</button>
-        </div>
-      </div>
-      <div class="song-toolbar">
-        <button type="button" id="song-play" class="primary" aria-label="Play song">▶ Play</button>
-        <button type="button" id="song-restart">Restart</button>
-        <label class="song-field">Verse
-          <select id="song-verse"></select>
-        </label>
-        <label class="song-field">Font
-          <select id="song-font">
+        <label class="song-field song-font-choice">
+          <span class="visually-hidden">Font</span>
+          <select id="song-font" aria-label="Font">
             <option value="Fraktur">Fraktur</option><option value="Handschrift">Handschrift</option>
             <option value="Hand">BW Hand Schrift</option><option value="Arial">Arial</option>
           </select>
         </label>
-        <button type="button" id="song-fullscreen">Full screen</button>
+        <div class="song-nav-buttons" role="group" aria-label="Song playback and navigation">
+          <button type="button" id="song-previous" disabled>← Previous</button>
+          <button type="button" id="song-play" class="primary" aria-label="Play song">▶ Play</button>
+          <button type="button" id="song-next" disabled>Next →</button>
+        </div>
+        <div class="song-view-buttons">
+          <button type="button" id="song-settings-toggle" aria-expanded="false" aria-controls="song-settings">Settings</button>
+          <button type="button" id="song-fullscreen">Full screen</button>
+        </div>
       </div>
-      <div class="song-progress">
-        <label for="song-position" class="visually-hidden">Recording position</label>
-        <input id="song-position" type="range" min="0" max="111.13" step="0.01" value="0" class="form-range">
-        <output id="song-time" for="song-position">0:00 / 1:51</output>
+      <div id="song-settings" class="song-settings" hidden>
+        <div class="song-options">
+          <label class="song-field">Verse
+            <select id="song-verse"></select>
+          </label>
+          <button type="button" id="song-restart">Restart</button>
+        </div>
+        <div class="song-progress">
+          <label for="song-position" class="visually-hidden">Recording position</label>
+          <input id="song-position" type="range" min="0" max="111.13" step="0.01" value="0" class="form-range">
+          <output id="song-time" for="song-position">0:00 / 1:51</output>
+        </div>
       </div>
       <p id="song-error" role="alert" hidden></p>
       <audio id="song-audio" preload="metadata"></audio>
@@ -59,16 +66,16 @@
       </div>
     </section>
     <div class="song-help">
-      <p>Press Play to sing along. Click any word to jump back to it. Use your clicker or the left and right arrow keys to change songs.</p>
+      <p>Click any word to jump to it. With your clicker, press Forward to play the selected song, then Forward again to move to the next song. Back selects the previous song. Space plays or pauses.</p>
       <p><a id="song-art-credit" hidden target="_blank" rel="noopener noreferrer">Artwork: USDA National Agricultural Library</a></p>
     </div>
   </section>
 </main>
 <script src="assets/generated/font-conversion.456f06a3b48f.js"></script>
 <script src="assets/generated/song-catalog.8a29ed60e728.js"></script>
-<script src="assets/generated/song-projector.96ef2aeb1315.js"></script>
-<script src="assets/generated/app-shell.2e0e7f3ac71f.js"></script>
+<script src="assets/generated/song-projector.52d488936e23.js"></script>
+<script src="assets/generated/analytics.7fcfb6dc8615.js"></script><script src="assets/generated/app-shell.2e0e7f3ac71f.js"></script>
 <script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script>
-<script src="assets/generated/version.87e2aa54fb4a.js"></script>
+<script src="assets/generated/version.8c1d745a5344.js"></script>
 </body>
 </html>

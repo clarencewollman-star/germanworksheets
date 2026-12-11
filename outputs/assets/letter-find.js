@@ -208,7 +208,7 @@
     el('focus').placeholder=el('activity').value==='groups'?'ei, ie, sch':'m, n, u, ü';
     el('custom-field').hidden=el('letter-order').value!=='custom';
   }
-  async function create(){
+  async function create(event){
     invalidate();
     const casing=el('letter-case').value;
     const searchCase=el('search-case').value;
@@ -240,7 +240,7 @@
       return {activity,rows:Array.from({length:activity==='color'?3:6},()=>row(nextLetter(),casing,searchCase,pool,availableFonts,activity,targets,el('target-font').value))
       };
     });
-    preview();el('save').disabled=false;
+    preview();el('save').disabled=false;if(event?.isTrusted)window.GermanAnalytics?.record('create');
   }
   for(const id of ['activity','blank-count','letter-order','font-style','target-font','letter-case','search-case','count','focus']){
     el(id).addEventListener('input',invalidate);

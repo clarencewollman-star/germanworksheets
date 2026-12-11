@@ -23,17 +23,21 @@ window.GermanPDF={
   const mobile=/iPhone|iPod|iPad|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   try{return mobile && !!navigator.share && !!navigator.canShare?.({files:[file]})}catch{return false}
  },
+ recordExport(blob){
+  const event={'application/pdf':'pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'word','application/vnd.openxmlformats-officedocument.presentationml.presentation':'powerpoint'}[blob.type];
+  if(event)window.GermanAnalytics?.record(event);
+ },
  async download(blob,name){
   if(typeof File==='function'){
    const file=blob instanceof File?blob:new File([blob],name,{type:'application/pdf'});
    if(this.canShareFile(file)){
-    try{await navigator.share({files:[file]});return}
+    try{await navigator.share({files:[file]});this.recordExport(blob);return}
     catch(error){if(error.name==='AbortError')return}
    }
   }
   this.save(blob,name);
  },
- save(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),300000)},
+ save(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();this.recordExport(blob);setTimeout(()=>URL.revokeObjectURL(url),300000)},
  async fromSVG(svgs,width,height){
   await document.fonts.ready;const result=[];
   for(const svg of svgs){const canvas=document.createElement('canvas');canvas.width=width*3;canvas.height=height*3;const c=canvas.getContext('2d');c.scale(3,3);c.fillStyle='white';c.fillRect(0,0,width,height);

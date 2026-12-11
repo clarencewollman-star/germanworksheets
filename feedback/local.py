@@ -27,6 +27,8 @@ class LocalHandler(server.Handler, SimpleHTTPRequestHandler):
             self.path = '/admin.html'
         if self.path in ('/admin/songs', '/admin/songs/'):
             self.path = '/admin-songs.html'
+        if self.path in ('/admin/analytics', '/admin/analytics/'):
+            self.path = '/admin-analytics.html'
         return SimpleHTTPRequestHandler.do_GET(self)
 
 

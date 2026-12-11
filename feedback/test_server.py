@@ -49,6 +49,19 @@ with tempfile.TemporaryDirectory() as directory:
     process = start()
     try:
         assert call('messages')[0] == 401
+        assert call('analytics?days=7', authorized=False)[0] == 401
+        home_view = {'page': 'home', 'event': 'view', 'visit': True}
+        assert call('analytics/event', {**home_view, 'text':'private'}, authorized=False)[0] == 400
+        assert call('analytics/event', {**home_view, 'page':'/admin'}, authorized=False)[0] == 400
+        assert call('analytics/event', {**home_view, 'event':'pdf'}, authorized=False)[0] == 400
+        assert call('analytics/event', {**home_view, 'visit':1}, authorized=False)[0] == 400
+        assert call('analytics/event', home_view, {'Origin':'https://elsewhere.invalid'}, authorized=False)[0] == 403
+        assert call('analytics/event', home_view, {'X-Feedback-Request':'0'}, authorized=False)[0] == 403
+        assert call('analytics/event', home_view, authorized=False)[0] == 200
+        assert call('analytics/event', {'page':'handwriting','event':'view','visit':False}, authorized=False)[0] == 200
+        assert call('analytics/event', {'page':'handwriting','event':'pdf','visit':False}, authorized=False)[0] == 200
+        for header in ({'DNT':'1'},{'Sec-GPC':'1'},{'User-Agent':'ExampleBot'}):
+            assert call('analytics/event', home_view, header, authorized=False)[0] == 200
         assert call('song-queue', authorized=False)[0] == 401
         assert call('song-queue/import', {'files': []}, authorized=False)[0] == 401
         assert call('song-queue/update', {}, authorized=False)[0] == 401
@@ -65,6 +78,14 @@ with tempfile.TemporaryDirectory() as directory:
         status, _, headers = call('login', {'username':'admin','password':'test-only-password'})
         assert status == 200 and 'HttpOnly' in headers['Set-Cookie'] and 'SameSite=Strict' in headers['Set-Cookie']
         cookie = headers['Set-Cookie'].split(';')[0]
+        analytics = call('analytics?days=7')[1]
+        assert len(analytics['daily']) == 7 and analytics['timezone'] == 'UTC'
+        assert analytics['totals'] == {'view':2,'visit':1,'create':0,'pdf':1,'word':0,'powerpoint':0,'song_play':0,'project':0}
+        assert {p['page'] for p in analytics['pages']} == {'home','handwriting'}
+        assert call('analytics/event', home_view)[0] == 200  # signed-in admin is excluded
+        assert call('analytics?days=7')[1] == analytics
+        assert call('analytics?days=9999')[0] == 400
+        assert call('analytics?days=7&days=30')[0] == 400
         metadata = {'sourceFolder':'C:/Music/Meine Melodien','files':[
             {'filePath':'Meine Melodien/001 Beispiel.mp3','size':1000,'modified':1234},
             {'filePath':'Meine Melodien/Unterordner/002 Lied.mp3','size':2000,'modified':2345}]}
@@ -104,9 +125,11 @@ with tempfile.TemporaryDirectory() as directory:
         process.terminate(); process.wait()
         process = start()
         assert call('messages')[0] == 401
+        assert call('analytics?days=7')[0] == 401
         assert call('daily-verses', authorized=False)[1] == {'verses': saved}
         _, _, headers = call('login', {'username':'admin','password':'test-only-password'})
         cookie = headers['Set-Cookie'].split(';')[0]
+        assert call('analytics?days=7')[1]['totals'] == analytics['totals']
         assert call('song-queue')[1]['songs'][0]['lyrics'] == lyrics
         assert call('song-queue')[1]['songs'][0]['state'] == 'ready'
         assert call(path)[1]['status'] == 'Resolved'
@@ -114,11 +137,12 @@ with tempfile.TemporaryDirectory() as directory:
         assert call(path+'/screenshot')[0] == 404
         assert call('logout', {})[0] == 200
         assert call('messages')[0] == 401
+        assert call('analytics?days=7')[0] == 401
         assert call('song-queue')[0] == 401
         assert call('daily-verses', {'verses': []})[0] == 401
         for _ in range(12):
             status, _, _ = call('submit', {'message':'test'})
         assert status == 429
-        print('PASS: submission, screenshot, authentication, CSRF, inbox actions, persistence, session revocation, rate limits')
+        print('PASS: submission, screenshot, authentication, CSRF, inbox actions, anonymous analytics, privacy opt-outs, persistence, session revocation, rate limits')
     finally:
         process.terminate(); process.wait()

@@ -338,7 +338,7 @@
  updateSource();
  difficulty.addEventListener('change', clearWorksheet);
  bookPicker.addEventListener('change', clearWorksheet);
- create.addEventListener('click', () => {
+ create.addEventListener('click', event => {
   if (source.value === 'manual') {
    run('Looking up verses…', 'Could not load the Bible verses or build the worksheet. Try again.', async () => {
     const {verses, error} = await manualVerses();
@@ -350,6 +350,7 @@
     const level = levels[difficulty.value];
     questions = verses.map(verse => makeQuestion(verse, level));
     render();
+    if (questions.length && event.isTrusted) window.GermanAnalytics?.record('create');
     status.textContent = (questions.length === 1 ? '1 verse ready.' : questions.length + ' verses ready.')
      + (questions.some(question => question.length < level[0]) ? ' Short verses use fewer missing words.' : '');
    });
@@ -372,6 +373,7 @@
    questions = found;
    pickVerse = sample;
    render();
+   if (questions.length && event.isTrusted) window.GermanAnalytics?.record('create');
    status.textContent = found.length === worksheetSize ? worksheetSize + ' verses ready.' : (
     found.length ? 'Found ' + found.length + ' eligible verses. Choose more books for a set of ' + worksheetSize + '.' : 'No verses fit these settings. Try a different difficulty or choose more books.'
    );

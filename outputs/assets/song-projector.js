@@ -19,6 +19,7 @@
   };
   let song = null, lyrics = [], cues = [], verseStart = [];
   let displayedVerse = -1, activeWord = null, frame = null;
+  let countedPlayback = false;
   let fitFrame = null;
   const encoders = {Fraktur: convertFraktur, Handschrift: convertHandschrift, Hand: convert};
   const timeLabel = value => {
@@ -36,15 +37,28 @@
     fitFrame = requestAnimationFrame(() => {
       fitFrame = null;
       sheet.style.removeProperty('--song-fit-size');
+      sheet.classList.remove('song-lyrics-wrap');
       if (document.fullscreenElement !== player) return;
       const container = sheet.parentElement;
       const style = getComputedStyle(container);
       const available = container.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-      const size = parseFloat(getComputedStyle(sheet).fontSize);
-      // Extra wrapped lines in wide handwriting fonts must fit too.
-      if (sheet.offsetHeight > available && available > 0) {
-        sheet.style.setProperty('--song-fit-size', Math.max(14, Math.floor(size * (available - 4) / sheet.offsetHeight)) + 'px');
+      if (available <= 0 || !sheet.clientWidth) return;
+      const lines = Math.max(1, sheet.children.length);
+      // Use the actual available width and height, including the chosen font.
+      // Preserve musical line breaks whenever possible instead of applying a fixed vw cap.
+      const fits = size => {
+        sheet.style.setProperty('--song-fit-size', size + 'px');
+        return sheet.offsetHeight <= available - 4 && sheet.scrollWidth <= sheet.clientWidth + 1;
+      };
+      let low = 14, high = Math.max(low, Math.floor((available - 4) / (lines * 1.27)));
+      if (!fits(low)) sheet.classList.add('song-lyrics-wrap');
+      let best = low;
+      while (low <= high) {
+        const size = Math.floor((low + high) / 2);
+        if (fits(size)) { best = size; low = size + 1; }
+        else high = size - 1;
       }
+      sheet.style.setProperty('--song-fit-size', best + 'px');
     });
   }
   function render(verse) {
@@ -136,39 +150,64 @@
   });
   for (const event of ['timeupdate', 'seeking', 'seeked']) audio.addEventListener(event, sync);
   for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, playbackState);
+  audio.addEventListener('playing', () => {
+    if (!countedPlayback) {
+      countedPlayback = true;
+      window.GermanAnalytics?.record('song_play');
+    }
+  });
+  audio.addEventListener('ended', () => { countedPlayback = false; });
   audio.addEventListener('error', () => {
     $('song-error').textContent = 'Could not load the song recording.';
     $('song-error').hidden = false;
   });
   const full = $('song-fullscreen');
   const stage = sheet.closest('.song-stage');
+  const settings = $('song-settings'), settingsToggle = $('song-settings-toggle');
+  function setSettings(open) {
+    settings.hidden = !open;
+    player.classList.toggle('song-settings-open', open);
+    settingsToggle.setAttribute('aria-expanded', String(open));
+    if (!open && document.fullscreenElement === player) stage.focus({preventScroll:true});
+    fitLyrics();
+  }
+  settingsToggle.addEventListener('click', () => setSettings(settings.hidden));
   if (!document.fullscreenEnabled) full.hidden = true;
   full.addEventListener('click', async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
-      else await player.requestFullscreen();
+      else {
+        setSettings(false);
+        await player.requestFullscreen();
+      }
     } catch (_) { /* Some browsers disable fullscreen. */ }
   });
   document.addEventListener('fullscreenchange', () => {
     full.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
-    if (document.fullscreenElement === player) stage.focus({preventScroll: true});
+    if (document.fullscreenElement === player) setSettings(false);
     fitLyrics();
   });
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitLyrics).observe(sheet.parentElement);
   document.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
     const key = event.key && event.key !== 'Unidentified' ? event.key : event.code;
-    const editing = event.target.closest('input, select, textarea, [contenteditable]');
+    const target = event.target instanceof Element ? event.target : null;
+    const editing = target?.closest('input, select, textarea, [contenteditable]');
     const paging = key === 'PageDown' || key === 'PageUp';
-    const forwards = key === 'ArrowRight' || key === 'PageDown';
-    const backwards = key === 'ArrowLeft' || key === 'PageUp';
+    const presenting = document.fullscreenElement === player;
+    const forwards = key === 'ArrowRight' || key === 'PageDown' || (presenting && key === 'ArrowDown');
+    const backwards = key === 'ArrowLeft' || key === 'PageUp' || (presenting && key === 'ArrowUp');
     if ((forwards || backwards) && (!editing || (paging && document.fullscreenElement === player))) {
       event.preventDefault();
-      if (!event.repeat) stepSong(forwards ? 1 : -1);
+      if (!event.repeat) {
+        if (backwards) stepSong(-1);
+        else if (audio.paused && !audio.ended) togglePlayback();
+        else stepSong(1);
+      }
       return;
     }
-    if ((key === ' ' || key === 'Space') &&
-        !event.target.closest('button, input, select, textarea, a, [contenteditable], summary')) {
+    if (key === 'MediaPlayPause' || ((key === ' ' || key === 'Space' || key === 'Enter') &&
+        !target?.closest('button, input, select, textarea, a, [contenteditable], summary'))) {
       event.preventDefault();
       if (!event.repeat) togglePlayback();
     }
@@ -182,6 +221,7 @@
     const selected = songs.find(value => value.id === id);
     if (!selected) return;
     audio.pause();
+    countedPlayback = false;
     song = selected;
     lyrics = song.lyrics;
     cues = song.cues;

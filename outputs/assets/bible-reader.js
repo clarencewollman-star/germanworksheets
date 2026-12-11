@@ -446,6 +446,7 @@
   updateProjectionSize();
   projector.showModal();
   renderProjection();
+    window.GermanAnalytics?.record('project');
   projectorStage.focus({preventScroll: true});
  });
 

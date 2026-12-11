@@ -130,6 +130,7 @@
   lineIndex = 0;
   projector.showModal();
   showProjection();
+  window.GermanAnalytics?.record('project');
   stage.focus({preventScroll: true});
  });
  for (const [button, direction] of [[back, -1], [next, 1]]) {

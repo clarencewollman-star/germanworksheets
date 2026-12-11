@@ -351,7 +351,7 @@ const projection=document.getElementById('projection');
 full.hidden=!projection.requestFullscreen;
 document.getElementById('exit-full').addEventListener('click',()=>document.exitFullscreen());
 full.addEventListener('click',async()=>{
- try{await projection.requestFullscreen();stage.focus()}
+ try{await projection.requestFullscreen();stage.focus();window.GermanAnalytics?.record('project')}
  catch{stage.focus()}
 });
 changeReview();

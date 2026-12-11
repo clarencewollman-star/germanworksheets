@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <base href="/">
+  <title>Analytics · German Worksheets</title>
+  <script src="assets/generated/theme.83c90c9eba70.js"></script>
+  <link rel="stylesheet" href="assets/generated/adminlte.min.f96a340f2a46.css">
+  <link rel="stylesheet" href="assets/generated/app-theme.f284a7b00f4d.css">
+  <link rel="stylesheet" href="assets/generated/admin-analytics.98310263a74d.css">
+</head>
+<body>
+<main class="analytics-main">
+  <div class="analytics-back"><a href="/admin">← Admin</a></div>
+  <h1>Website analytics</h1>
+  <p id="analytics-status" role="status" aria-live="polite">Checking your admin sign-in…</p>
+  <p id="analytics-sign-in" hidden><a class="btn btn-primary" href="/admin">Sign in to admin</a></p>
+  <section id="analytics-private" hidden>
+    <div class="analytics-toolbar">
+      <label for="analytics-range">Date range</label>
+      <select id="analytics-range" class="form-select">
+        <option value="1">Today</option><option value="7">Last 7 days</option>
+        <option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option>
+        <option value="365">Last 365 days</option>
+      </select>
+      <button type="button" id="analytics-refresh">Refresh</button>
+      <span id="analytics-period"></span>
+    </div>
+    <div id="analytics-metrics" class="analytics-metrics" aria-label="Summary statistics"></div>
+    <section class="card analytics-card">
+      <div class="analytics-card-heading"><h2>Traffic over time</h2>
+        <label class="visually-hidden" for="analytics-metric">Chart metric</label>
+        <select id="analytics-metric" class="form-select"><option value="view">Page views</option><option value="visit">Estimated visits</option><option value="pdf">PDF downloads / opens</option><option value="create">Worksheets created</option><option value="song_play">Songs started</option></select>
+      </div>
+      <p id="analytics-chart-empty" hidden>No activity recorded for this date range yet.</p>
+      <svg id="analytics-chart" role="img" aria-label="Daily traffic graph" viewBox="0 0 800 255"></svg>
+      <details class="analytics-daily"><summary>Daily totals</summary><div class="analytics-table-scroll"><table><thead><tr><th scope="col">Date (UTC)</th><th scope="col">Visits</th><th scope="col">Views</th><th scope="col">PDFs</th><th scope="col">Created</th><th scope="col">Songs</th></tr></thead><tbody id="analytics-daily"></tbody></table></div></details>
+    </section>
+    <section class="card analytics-card">
+      <div class="analytics-card-heading"><h2>Most-used tools</h2>
+        <label class="visually-hidden" for="analytics-sort">Sort tools by</label>
+        <select id="analytics-sort" class="form-select"><option value="view">Page views</option><option value="pdf">PDF downloads / opens</option><option value="create">Worksheets created</option><option value="song_play">Songs started</option><option value="project">Projections started</option></select>
+      </div>
+      <div class="analytics-table-scroll"><table><thead><tr><th scope="col">Page / tool</th><th scope="col">Views</th><th scope="col">Created</th><th scope="col">PDFs</th><th scope="col">Word / PPT</th><th scope="col">Songs</th><th scope="col">Projections</th></tr></thead><tbody id="analytics-tools"></tbody></table></div>
+    </section>
+    <p class="analytics-note">Counts begin after analytics is installed. Visits are estimates based on 30 minutes of inactivity in a browser tab, not unique people. PDF counts are export or opening actions, not confirmed physical prints. Created counts cover successful manual worksheet creation; automatically updating previews are not counted. Signed-in administrators, embedded previews, common bots and privacy opt-outs are excluded. Only daily counts per tool are saved.</p>
+  </section>
+</main>
+<script src="assets/generated/admin-analytics.c27f805f4836.js"></script>
+<script src="assets/generated/app-shell.2e0e7f3ac71f.js"></script>
+<script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script>
+<script src="assets/generated/version.8c1d745a5344.js"></script>
+</body>
+</html>

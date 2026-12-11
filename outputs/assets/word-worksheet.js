@@ -223,7 +223,7 @@
   return pages;
  }
 
- async function createWorksheet() {
+ async function createWorksheet(event) {
   const request = ++revision;
   const sorting = activity?.value === 'sort';
   preview.replaceChildren();
@@ -253,6 +253,7 @@
    const pages = sorting ? makeSortingPages(exercises, style) : makePages(passage, exercises, style);
    if (withKey) pages.push(...(sorting ? makeSortingPages(exercises, style, true) : makeAnswerKey(exercises, style)));
    preview.replaceChildren(...pages);
+   if (event?.isTrusted) window.GermanAnalytics?.record('create');
    save.disabled = saving;
    status.textContent = wordCount + (wordCount === 1 ? ' word' : ' words') + ' · ' + pages.length + (pages.length === 1 ? ' page' : ' pages');
   } catch {

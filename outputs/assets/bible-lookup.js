@@ -251,7 +251,7 @@
  function render() {
   const manualSelection = source.value === 'manual';
   const buttonAction = manualSelection ? 'Remove' : 'Replace';
-  reviewHelp.textContent = 'The highlighted words will be blank. Use × to ' + buttonAction.toLowerCase() + ' a verse.';
+  reviewHelp.textContent = 'The highlighted words will be blank on the worksheet.';
   list.replaceChildren(...questions.map((question, index) => {
    const item = document.createElement('li');
    const row = document.createElement('div');
@@ -267,7 +267,7 @@
    button.className = 'btn btn-outline-secondary';
    button.setAttribute('aria-label', buttonAction + ' ' + question.reference);
    button.lang = 'en';
-   button.textContent = '×';
+   button.textContent = buttonAction;
    button.addEventListener('click', async () => {
     if (manualSelection) {
      questions.splice(index, 1);

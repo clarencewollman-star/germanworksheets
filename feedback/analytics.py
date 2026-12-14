@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 PAGES = {
     'home': 'Home', 'handwriting': 'Handwriting', 'flashcards': 'Flashcards',
+    'alphabet-handwriting': 'Alphabet Handwriting',
     'reading': 'Sound blending', 'letter-find': 'Letter recognition',
     'bible': 'Luther Bible 1912', 'bible-lookup': 'Bible Lookup',
     'crossword': 'Crossword', 'wordsearch': 'Word search', 'bingo': 'Bingo',
@@ -38,7 +39,7 @@ def validate(data):
         return False
     if event == 'project' and page not in ('bible', 'fibel', 'letter-projector'):
         return False
-    if event == 'pdf' and page not in ('handwriting', 'flashcards', 'reading', 'letter-find',
+    if event == 'pdf' and page not in ('handwriting', 'alphabet-handwriting', 'flashcards', 'reading', 'letter-find',
                                       'bible-lookup', 'crossword', 'wordsearch', 'bingo', 'packet',
                                       'text-converter', 'alphabetical-order', 'syllable-practice',
                                       'letter-families', 'fibel'):

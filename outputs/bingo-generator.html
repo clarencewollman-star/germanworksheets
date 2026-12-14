@@ -7,7 +7,7 @@
   <title>Bingo · German Worksheets</title>
   <script src="assets/generated/theme.83c90c9eba70.js"></script>
   <link rel="stylesheet" href="assets/generated/adminlte.min.f96a340f2a46.css">
-  <link rel="stylesheet" href="assets/generated/app-theme.f284a7b00f4d.css">
+  <link rel="stylesheet" href="assets/generated/app-theme.b8f4db5b474e.css">
   <link rel="stylesheet" href="assets/generated/fonts.66af5ca7de04.css">
   <link rel="stylesheet" href="assets/generated/feedback.9874dee8049e.css">
   <style>
@@ -23,6 +23,7 @@
     #bingo-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; margin-top: 24px; }
     #bingo-preview canvas { display: block; width: 100%; height: auto; border: 1px solid #b8c6bf; margin-top: 6px; }
   </style>
+<link rel="stylesheet" href="assets/generated/schoolbook.4e075d329b92.css">
 </head>
 <body>
 <main>
@@ -93,12 +94,12 @@
         <div class="bingo-choices" id="bingo-sounds" hidden></div>
       </details>
       <div class="d-flex flex-wrap gap-3 align-items-center">
-        <label><input type="checkbox" id="bingo-free-center" checked disabled> Free center square <small>(3 × 3 or 5 × 5)</small></label>
+        <label><input type="checkbox" id="bingo-free-center" checked disabled> Free center square</label>
         <label><input type="checkbox" id="bingo-caller" checked> Include caller checklist</label>
       </div>
       <div class="bingo-row">
-        <button class="primary" type="submit">Create cards</button>
-        <button type="button" id="bingo-save" disabled>Save PDF</button>
+        <button class="primary" id="bingo-create" type="submit">Create cards</button>
+        <button type="button" id="bingo-save" data-preview="bingo-preview" data-create="bingo-create" data-again="New cards" disabled>Save PDF</button>
       </div>
     </fieldset>
     <p id="bingo-status" class="status mt-3 mb-0" role="status">Two cards per printed page.</p>
@@ -110,11 +111,11 @@
 <script src="assets/generated/reader-cards.63420fdb78d1.js"></script>
 <script src="assets/generated/reader-pictures.1cf63a4e93d6.js"></script>
 <script src="assets/generated/pdf.57e8b54e4c94.js"></script>
-<script src="assets/generated/bingo.ec9b8063ac35.js"></script>
-<script src="assets/generated/settings.f338bba8fd5b.js"></script>
-<script src="assets/generated/analytics.7fcfb6dc8615.js"></script><script src="assets/generated/app-shell.2e0e7f3ac71f.js"></script>
+<script src="assets/generated/bingo.0e58d675a3df.js"></script>
+<script src="assets/generated/settings.7bfc751534d0.js"></script>
+<script src="assets/generated/analytics.80c3cd888504.js"></script><script src="assets/generated/app-shell.9b64100fbe94.js"></script>
 <script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script>
-<script src="assets/generated/version.8c1d745a5344.js"></script>
+<script src="assets/generated/version.17bf0a20e6d7.js"></script>
 <script src="assets/generated/update-check.3c11939acad8.js"></script>
 <script src="assets/generated/feedback.8f238172d090.js"></script>
 </body>

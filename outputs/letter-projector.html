@@ -38,13 +38,15 @@ label{font-weight:600}
 #stage.numbers svg{display:block;width:100%;height:40%;overflow:visible}
 [data-number-control] input{max-width:8em}
 #stage.colors{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8%;padding:5%}#stage.colors .color-swatch{display:block;width:55%;height:40%;min-height:60px;border:1px solid #aaa;border-radius:12px}#stage.colors .color-name{display:block;height:30%;max-width:90%;object-fit:contain}</style>
-<link rel="stylesheet" href="assets/generated/app-theme.f284a7b00f4d.css">
-<link rel="stylesheet" href="assets/generated/feedback.9874dee8049e.css"></head>
+<link rel="stylesheet" href="assets/generated/app-theme.b8f4db5b474e.css">
+<link rel="stylesheet" href="assets/generated/feedback.9874dee8049e.css"><link rel="stylesheet" href="assets/generated/schoolbook.4e075d329b92.css">
+</head>
 <body><main>
 <a href="index.html">← All Worksheets</a>
 <h1>Letter Projector</h1>
 <div class="controls">
 <label>Review<select class="form-select" id="review"><option value="alphabet">Alphabet</option><option value="sounds">Doppellaute und Umlaute</option><option value="syllables">Syllable practice</option><option value="silent-h">Silent h</option><option value="sight-words">Sight Words</option><option value="numbers">Numbers</option><option value="colors">Colors</option></select></label>
+<label hidden>Sight word level<select id="sight-level"></select></label>
 <label>Font<select class="form-select" id="font"><option>Arial</option><option value="Hand">BW Hand Schrift</option><option>Handschrift</option><option>Fraktur</option><option value="mixed">Mixed fonts</option></select></label>
 <label hidden data-number-control>From<input type="number" id="range-start" min="0" max="9999" value="1"></label>
 <label hidden data-number-control>To<input type="number" id="range-end" min="0" max="9999" value="20"></label>
@@ -54,21 +56,22 @@ label{font-weight:600}
 <label><span id="count-label">Letters per page</span><select class="form-select" id="letter-count"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
 <label><input type="checkbox" id="pictures"> Show pictures</label>
 <label id="reveal-option" hidden><input type="checkbox" id="reveal"> Reveal pictures on next click</label>
-<button class="primary" id="next">Next page</button>
-<button class="btn btn-outline-secondary" id="full">Full screen</button>
+<div class="gw-actions mt-0 mb-2"><button class="primary" id="next">Next page</button>
+<button class="btn btn-outline-secondary" id="full">Full screen</button></div>
 </div>
 <details id="color-choices" hidden><summary>Choose colors</summary><div style="display:flex;flex-wrap:wrap;gap:12px;padding:12px 0"><label style="font-weight:400"><input type="checkbox" id="color-0" checked style="width:auto"> rot</label><label style="font-weight:400"><input type="checkbox" id="color-1" checked style="width:auto"> blau</label><label style="font-weight:400"><input type="checkbox" id="color-2" checked style="width:auto"> gelb</label><label style="font-weight:400"><input type="checkbox" id="color-3" checked style="width:auto"> grün</label><label style="font-weight:400"><input type="checkbox" id="color-4" checked style="width:auto"> orange</label><label style="font-weight:400"><input type="checkbox" id="color-5" checked style="width:auto"> lila</label><label style="font-weight:400"><input type="checkbox" id="color-6" checked style="width:auto"> rosa</label><label style="font-weight:400"><input type="checkbox" id="color-7" checked style="width:auto"> braun</label><label style="font-weight:400"><input type="checkbox" id="color-8" checked style="width:auto"> schwarz</label><label style="font-weight:400"><input type="checkbox" id="color-9" checked style="width:auto"> weiß</label><label style="font-weight:400"><input type="checkbox" id="color-10" checked style="width:auto"> grau</label></div></details><p hidden id="range-error" role="alert">Enter whole numbers from 0 to 9999. From must be less than or equal to To.</p>
 <div id="projection"><button type="button" id="exit-full" class="btn btn-light">Exit full screen</button>
 <button data-projector-stage id="stage" aria-live="polite"></button></div>
 <p class="mt-2">Click the page or press Space to advance.</p>
 </main>
-<script src="assets/generated/colors.c4415579d65b.js"></script><script src="assets/generated/settings.f338bba8fd5b.js"></script>
+<script src="assets/generated/colors.c4415579d65b.js"></script><script src="assets/generated/sight-words.634b4e82deff.js"></script>
+<script src="assets/generated/settings.7bfc751534d0.js"></script>
 <script src="assets/generated/handschrift-metrics.290155e0940e.js"></script>
 <script src="assets/generated/font-conversion.456f06a3b48f.js"></script>
-<script src="assets/generated/sight-words.1dc654ba958a.js"></script>
-<script src="assets/generated/reader-cards.63420fdb78d1.js"></script><script src="assets/generated/silent-h.710bb96eb8a5.js"></script><script src="assets/generated/letter-projector.570fa6266cf7.js"></script>
-<script src="assets/generated/analytics.7fcfb6dc8615.js"></script><script src="assets/generated/app-shell.2e0e7f3ac71f.js"></script>
+
+<script src="assets/generated/reader-cards.63420fdb78d1.js"></script><script src="assets/generated/silent-h.710bb96eb8a5.js"></script><script src="assets/generated/letter-projector.72d5c20ec858.js"></script>
+<script src="assets/generated/analytics.80c3cd888504.js"></script><script src="assets/generated/app-shell.9b64100fbe94.js"></script>
 <script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script>
-<script src="assets/generated/version.8c1d745a5344.js"></script>
+<script src="assets/generated/version.17bf0a20e6d7.js"></script>
 <script src="assets/generated/update-check.3c11939acad8.js"></script>
 <script src="assets/generated/feedback.8f238172d090.js"></script></body></html>

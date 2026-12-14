@@ -6,7 +6,7 @@
   <title>Bible Lookup · German Worksheets</title>
   <script src="assets/generated/theme.83c90c9eba70.js"></script>
   <link rel="stylesheet" href="assets/generated/adminlte.min.f96a340f2a46.css">
-  <link rel="stylesheet" href="assets/generated/app-theme.f284a7b00f4d.css">
+  <link rel="stylesheet" href="assets/generated/app-theme.b8f4db5b474e.css">
   <link rel="stylesheet" href="assets/generated/fonts.66af5ca7de04.css">
   <style>
     .lookup-controls, .lookup-review, .lookup-preview { max-width: 52rem; }
@@ -22,6 +22,11 @@
     .lookup-verse { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; }
     .lookup-verse p { grid-column: 1; margin: 0; }
     .lookup-verse button { grid-column: 2; grid-row: 1 / span 2; align-self: start; min-width: 44px; }
+    @media (max-width: 600px) {
+      .lookup-verse { align-items: center; gap: 6px; }
+      .lookup-verse button { grid-row: 1; padding: 6px 10px; font-size: 14px; }
+      .lookup-verse p { grid-column: 1 / -1; }
+    }
     .lookup-sheet { border: 1px solid var(--gw-border); margin-bottom: 20px; }
     .lookup-sheet svg { display: block; width: 100%; height: auto; }
     @page { size: letter portrait; margin: 0; }
@@ -31,6 +36,7 @@
       .lookup-sheet:last-child { break-after: auto; }
     }
   </style>
+<link rel="stylesheet" href="assets/generated/schoolbook.4e075d329b92.css">
 </head>
 <body>
 <main>
@@ -66,7 +72,7 @@
     </div>
     <div class="actions mt-3">
       <button type="button" id="lookup-create" class="primary">Create worksheet</button>
-      <button type="button" id="lookup-save" disabled>Save PDF</button>
+      <button type="button" id="lookup-save" data-preview="lookup-sheets" data-create="lookup-create" data-again="New worksheet" disabled>Save PDF</button>
     </div>
     <p id="lookup-status" role="status"></p>
   </section>
@@ -85,9 +91,9 @@
 <script src="assets/generated/bible-data.e8961bf5199a.js"></script>
 <script src="assets/generated/font-conversion.456f06a3b48f.js"></script>
 <script src="assets/generated/pdf.57e8b54e4c94.js"></script>
-<script src="assets/generated/bible-lookup.366fee39aa43.js"></script>
-<script src="assets/generated/analytics.7fcfb6dc8615.js"></script><script src="assets/generated/app-shell.2e0e7f3ac71f.js"></script>
+<script src="assets/generated/bible-lookup.f7cb6c5ce0bf.js"></script>
+<script src="assets/generated/analytics.80c3cd888504.js"></script><script src="assets/generated/app-shell.9b64100fbe94.js"></script>
 <script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script>
-<script src="assets/generated/version.8c1d745a5344.js"></script>
+<script src="assets/generated/version.17bf0a20e6d7.js"></script>
 </body>
 </html>

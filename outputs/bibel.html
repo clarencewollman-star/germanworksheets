@@ -6,7 +6,7 @@
   <title>Luther Bible 1912 · German Worksheets</title>
   <script src="assets/generated/theme.83c90c9eba70.js"></script>
   <link rel="stylesheet" href="assets/generated/adminlte.min.f96a340f2a46.css">
-  <link rel="stylesheet" href="assets/generated/app-theme.f284a7b00f4d.css">
+  <link rel="stylesheet" href="assets/generated/app-theme.b8f4db5b474e.css">
   <link rel="stylesheet" href="assets/generated/fonts.66af5ca7de04.css">
   <style>
     .bibel-reader { max-width: 54rem; }
@@ -21,6 +21,15 @@
     .bibel-selection-options label { display: inline-flex; align-items: center; gap: 6px; margin: 0; min-height: 44px; }
     .bibel-selection-options input { margin: 0; }
     #bible-selection-status { flex-basis: 100%; font-size: .85rem; }
+    @media(max-width:575px){
+      .bibel-controls { column-gap: 10px; }
+      .bibel-controls > div:last-child { flex: 1 1 130px; min-width: 0; }
+      .bibel-selection-actions { left: 8px; right: 8px; max-width: none; gap: 5px; padding: 6px; }
+      .bibel-selection-options { justify-content: space-between; gap: 2px; font-size: 13px; }
+      .bibel-selection-options label { font-size: 13px; min-height: 32px; }
+      .gw-ui .bibel-selection-actions .btn { flex: 1 1 auto; padding: 8px 5px; font-size: 14px; }
+    }
+    @media(max-width:350px){ .gw-ui .bibel-selection-actions .btn{flex-basis:45%} }
     #bible-selection-status:empty { display: none; }
     .bibel-verses p { font: 1.16rem/1.7 Arial, sans-serif; color: inherit; margin: 0 0 .65em; }
     .bibel-verses[data-font="fraktur"] p { font-family: Fraktur, serif; font-size: 1.4rem; }
@@ -81,6 +90,7 @@
     #bible-projector-status { margin-top: .75em; }
     #bible-projector-status:empty { display: none; }
   </style>
+<link rel="stylesheet" href="assets/generated/schoolbook.4e075d329b92.css">
 </head>
 <body>
 <main>
@@ -102,6 +112,7 @@
         </select>
       </div>
     </div>
+    <p id="verse-tip" class="small mt-3 mb-0" hidden>Tap a verse to copy it, make a worksheet or project it. Tap another verse to select the range.</p>
     <p id="bible-status" class="mt-3 mb-0" role="status" hidden></p>
     <article class="bibel-chapter" aria-labelledby="bible-heading">
       <h2 id="bible-heading" lang="de" tabindex="-1"></h2>
@@ -111,10 +122,10 @@
           <span id="bible-selection-summary" role="status"></span>
           <label><input type="checkbox" id="bible-export-numbers"> Include verse numbers</label>
         </div>
-        <button class="btn btn-outline-secondary" type="button" id="bible-copy">Copy text</button>
-        <button class="btn btn-primary primary" type="button" id="bible-worksheet">Writing worksheet</button>
-        <button class="btn btn-outline-secondary" type="button" id="bible-converter">Open in Text Converter</button>
-        <button class="btn btn-outline-secondary" type="button" id="bible-project" aria-haspopup="dialog">Project verse</button>
+        <button class="btn btn-outline-secondary" type="button" id="bible-copy" aria-label="Copy text"><span class="d-none d-sm-inline">Copy text</span><span class="d-sm-none">Copy</span></button>
+        <button class="btn btn-primary primary" type="button" id="bible-worksheet" aria-label="Writing worksheet"><span class="d-none d-sm-inline">Writing worksheet</span><span class="d-sm-none">Worksheet</span></button>
+        <button class="btn btn-outline-secondary" type="button" id="bible-converter" aria-label="Open in Text Converter"><span class="d-none d-sm-inline">Open in Text Converter</span><span class="d-sm-none">Converter</span></button>
+        <button class="btn btn-outline-secondary" type="button" id="bible-project" aria-haspopup="dialog" aria-label="Project verse"><span class="d-none d-sm-inline">Project verse</span><span class="d-sm-none">Project</span></button>
         <span id="bible-selection-status" role="status"></span>
       </div>
     </article>
@@ -175,11 +186,11 @@
 <script src="assets/generated/hyphen.a938ccdb0989.js"></script>
 <script src="assets/generated/hyphen-de.c62547beb14d.js"></script>
 <script src="assets/generated/german-syllables.95ed6ff81606.js"></script>
-<script src="assets/generated/settings.f338bba8fd5b.js"></script>
-<script src="assets/generated/bible-reader.2e75c876afc1.js"></script>
-<script src="assets/generated/analytics.7fcfb6dc8615.js"></script><script src="assets/generated/app-shell.2e0e7f3ac71f.js"></script>
+<script src="assets/generated/settings.7bfc751534d0.js"></script>
+<script src="assets/generated/bible-reader.723e397ab97e.js"></script>
+<script src="assets/generated/analytics.80c3cd888504.js"></script><script src="assets/generated/app-shell.9b64100fbe94.js"></script>
 <script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script>
-<script src="assets/generated/version.8c1d745a5344.js"></script>
+<script src="assets/generated/version.17bf0a20e6d7.js"></script>
 <script src="assets/generated/update-check.3c11939acad8.js"></script>
 </body>
 </html>

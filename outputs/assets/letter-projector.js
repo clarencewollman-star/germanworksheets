@@ -134,6 +134,7 @@ function changeReview(){
  const silentH=review.value==='silent-h';
  const sight=review.value==='sight-words';
  silentHShow.closest('label').hidden=!silentH;
+ sightLevel.closest('label').hidden=!sight;
  stage.classList.toggle('silent-h',silentH);
  stage.classList.remove('word-stage');
  document.getElementById('color-order-control').hidden=!colors;
@@ -293,7 +294,7 @@ function nextLetter(){
  stage.classList.toggle('sounds',sounds||syllables);
  stage.classList.toggle('word-stage',sight||(silentH&&silentHShow.value==='words'));
  stage.dataset.completion=sight?'✓ Sight words complete':silentH?'✓ Silent h practice complete':syllables?'✓ Syllable practice complete':sounds?'✓ Doppellaute complete':'✓ Alphabet complete';
- const alphabet=sight?sightWords:silentH?silentHDecks[silentHShow.value]:syllables?practiceSyllables:sounds?Object.keys(readerCards):[...new Set([...pool].map(letter=>letter.toLowerCase()))]
+ const alphabet=sight?selectedSightWords():silentH?silentHDecks[silentHShow.value]:syllables?practiceSyllables:sounds?Object.keys(readerCards):[...new Set([...pool].map(letter=>letter.toLowerCase()))]
   .filter(letter=>!pictures.checked || /^[a-z]$/.test(letter));
  const previous=keys;
  keys=[];
@@ -333,6 +334,7 @@ function restartAlphabet(){
 }
 review.addEventListener('change',changeReview);
 silentHShow.addEventListener('change',()=>{if(review.value==='silent-h')restartAlphabet()});
+sightLevel.addEventListener('change',()=>{if(review.value==='sight-words')restartAlphabet()});
 for(const field of [firstNumber,lastNumber])field.addEventListener('input',()=>{if(review.value==='numbers'){remainingNumbers=[];drawNumber()}});
 numberOrder.addEventListener('change',()=>{if(review.value==='numbers'){revealed=false;renderNumber()}});
 pictures.addEventListener('change',restartAlphabet);

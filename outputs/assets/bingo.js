@@ -51,7 +51,8 @@
     get('display-control').hidden = numbers;
     get('case-control').hidden = kind !== 'letters' || pictures;
     get('font-control').hidden = pictures;
-    get('free-center').disabled = Number(get('size').value) % 2 === 0;
+    const free = get('free-center');
+    free.closest('label').hidden = free.disabled = Number(get('size').value) % 2 === 0;
   }
 
   function clearResult() {

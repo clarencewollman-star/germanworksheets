@@ -1,160 +1,108 @@
-/* A compact, responsive directory for the public worksheet tools. */
-.gw-ui .app-main.gw-home {
-  padding: 24px 28px;
-}
-
-.gw-ui .gw-home .home-heading {
-  width: 100%;
-  max-width: 1440px;
-  margin: 0 auto 24px;
-}
-
-.gw-ui .gw-home .home-heading h1 {
-  margin: 0;
-  font-size: 28px;
-  line-height: 1.2;
-}
-
-.gw-home-directory {
-  width: 100%;
-  max-width: 1440px;
-  margin-inline: auto;
-  column-width: 320px;
-  column-count: 3;
-  column-gap: 20px;
-}
-
-.gw-ui .gw-home .gw-tool-group {
-  display: inline-block;
-  break-inside: avoid;
-  width: 100%;
-  margin: 0 0 24px;
-  vertical-align: top;
-}
-
-.gw-ui .gw-home .gw-tool-group > h2 {
-  margin: 0 0 9px;
-  font-size: 16px;
-  line-height: 1.35;
-  font-weight: 650;
-}
-
-.gw-ui .gw-home .gw-tools {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  max-width: none;
-}
-
-.gw-ui .gw-home .tool {
-  display: grid;
-  grid-template-columns: 114px minmax(0, 1fr) 14px;
-  align-items: center;
-  gap: 11px;
-  min-height: 88px;
-  margin: 0;
-  padding: 9px;
-  border: 1px solid var(--gw-border);
-  border-radius: 7px;
-  background: var(--gw-surface);
-  color: var(--gw-text);
-  text-decoration: none;
-  transition: border-color .15s, box-shadow .15s;
-}
-
-.gw-ui .gw-home .tool:hover {
-  border-color: var(--gw-link);
-  box-shadow: 0 2px 8px #202c3e10;
-}
-
-.gw-home .tool .tool-preview {
-  display: block;
-  width: 114px;
-  height: 66px;
-  object-fit: contain;
-  background: #f3f5f8;
-  border: 1px solid #e1e6ef;
-  border-radius: 4px;
-  color-scheme: light;
-}
-
-.gw-ui .gw-home .tool .content {
-  display: block;
-  min-width: 0;
-  height: auto;
-  margin: 0;
-  padding: 0;
-}
-
-.gw-home .tool h3 {
-  margin: 0 0 4px;
-  color: var(--gw-text);
-  font-size: 15px;
-  font-weight: 650;
-  line-height: 1.3;
-}
-
-.gw-home .tool p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.gw-home .tool-arrow {
-  justify-self: end;
-  color: var(--gw-muted);
-  font-size: 23px;
-  font-weight: 400;
-  line-height: 1;
-}
-
-@media (min-width: 992px) {
-  .gw-home-page .gw-current {
-    display: none;
+/* Illustrated directory, only used on the homepage. */
+@media screen {
+  .schoolbook .gw-home .home-heading {
+    width:100%;
+    position:relative;display:flex;align-items:center;isolation:isolate;overflow:hidden;
+    height:114px;background:var(--gw-bg);margin:0 auto 22px;border-bottom:1px solid var(--hairline);
   }
-
-  .gw-home-page .sidebar-wrapper {
-    padding: 12px 10px;
+  .schoolbook .gw-home .home-heading h1 {
+    font:700 clamp(32px,3.5vw,48px)/1.12 var(--book-title);letter-spacing:-1.3px;
   }
-
-  .gw-home-page .sidebar-menu .nav-link {
-    min-height: 36px;
-    padding: 7px 12px;
-    margin-bottom: 2px;
-    font-size: 14px;
+  .schoolbook .gw-home .home-heading h1 {font-size:min(3.8cqw,46px);flex-shrink:0;margin:0}
+  .home-heading img {position:absolute;width:190px;height:100%;object-fit:contain;right:2%;mix-blend-mode:multiply}
+  .pen-sample {
+    width:35%;margin-inline:auto 23%;white-space:pre;
+    color:#8b99a4;transform:rotate(-3deg);opacity:.74;
   }
-
-  .gw-home-page .sidebar-menu .gw-group-label {
-    padding: 14px 16px 6px;
-    font-size: 11px;
+  html[data-bs-theme=dark] .home-heading img {mix-blend-mode:normal;filter:url(#rose-paper) brightness(1.28)}
+  .schoolbook .gw-home-directory {width:100%;display:grid;gap:24px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .book-column {display:flex;flex-direction:column;gap:22px}
+  .schoolbook .gw-home .gw-tool-group {margin:0;display:block;width:100%;break-inside:avoid;vertical-align:top}
+  .schoolbook .gw-home .gw-tool-group h2 {
+    display:flex;align-items:center; gap:10px; margin:0 0 11px;
+    font:700 22px/1.25 var(--book-title);letter-spacing:-.4px;
   }
-}
-
-@media (max-width: 680px) {
-  .gw-ui .app-main.gw-home {
-    padding: 20px 18px;
+  .gw-tool-group h2 svg {color:var(--gw-link);width:21px;height:21px}
+  .gw-tool-group h2::after {content:'';height:1px;background:var(--hairline);flex:1;margin-left:4px}
+  .schoolbook .gw-home .gw-tools {display:grid;grid-template-columns:minmax(0,1fr);max-width:none;gap:10px}
+  .schoolbook .gw-home .tool {
+    display:grid;align-items:center;margin:0;border:1px solid var(--gw-border);
+    padding:0 12px 0 0;min-height:100px;overflow:hidden;
+    grid-template-columns:31% minmax(0,1fr) 15px;gap:14px;
+    border-radius:12px;box-shadow:0 2px 4px #49360c07,0 4px 12px #49360c03;
+    transition:transform .16s,box-shadow .16s;
   }
-
-  .gw-ui .gw-home .home-heading {
-    margin-bottom: 22px;
+  .schoolbook .gw-home .tool:hover {transform:translateY(-2px);box-shadow:0 5px 16px #203a5620;border-color:var(--gold)}
+  .schoolbook .gw-home .tool h3 {color:var(--gw-text);font:650 16px/1.3 system-ui;letter-spacing:-.28px;margin:0 0 5px}
+  .schoolbook .gw-home .tool .content {display:block;min-width:0;height:auto;padding:10px 0}
+  .schoolbook .gw-home .tool p {margin:0;font-size:13.5px;line-height:1.4}
+  .schoolbook .tool-arrow {justify-self:end;line-height:1}
+  .schoolbook .tool-arrow svg {width:16px;color:var(--gw-link)}
+  .book-sample {
+    align-self:stretch;display:flex;align-items:center;justify-content:center;
+    background:#e7eff5;color:#284969;overflow:hidden;isolation:isolate;
+    position:relative;color-scheme:light;pointer-events:none;
+    font:34px Fraktur;container-type:inline-size;
   }
-
-  .gw-ui .gw-home .home-heading h1 {
-    font-size: 25px;
+  .book-sample>span {white-space:nowrap}
+  .ruled {display:block;width:100%}
+  .book-sample .ruled {position:absolute;height:100%}
+  .ruled path {stroke:#93abc1;stroke-width:.8;vector-effect:non-scaling-stroke}
+  .ruled .baseline {stroke:#cb8584}
+  .alphabet-handwriting {background:#eae9f2;color:#514974}
+  .flashcard-generator,.bingo-generator,.bibel {background:#f6ecd5}
+  .mini-flash {
+    display:flex;align-items:center;justify-content:space-evenly;gap:4px;
+    padding:6px 3px; width:80%;aspect-ratio:1.65;transform:rotate(-5deg);border:1px solid #d6c59f;
+    border-radius:4px;background:white;box-shadow:-3px 3px 0 #e2d5b6;font-size:23cqw;
   }
-
-  .gw-home-directory {
-    column-count: 1;
-    column-width: auto;
+  .mini-flash img {width:47%;max-height:45px;object-fit:contain}
+  .reading-practice-generator {background:#f6e5db}
+  .blend {font-size:min(31cqw,44px)}
+  .blend span,.find b {color:#b34c35}
+  .letter-find,.text-converter {background:#e9edf6}
+  .find {font:min(26cqw,32px)/1.18 Fraktur;word-spacing:4px}
+  .find b {font-weight:400;border:1px solid;border-radius:50%;padding:0 4px}
+  .old-book {width:88%;position:absolute;mix-blend-mode:multiply}
+  .bible-lookup-generator {background:#ede7f2}
+  .verse {font:min(17cqw,22px)/1.08 Fraktur;color:#423658;transform:rotate(-4deg)}
+  .verse small {font:600 min(11cqw,14px) Georgia,serif;border-bottom:1px solid #b9a9ca;padding-bottom:2px;display:inline-block;margin-bottom:4px}
+  .mini-grid {
+    display:grid;grid-template-columns:repeat(var(--columns),1fr);width:min(67%,78px);transform:rotate(-4deg);
+    font:600 min(12cqw,14px)/1 Georgia,serif;
   }
-
-  .gw-ui .gw-home .tool {
-    min-height: 86px;
-    grid-template-columns: 104px minmax(0, 1fr) 14px;
+  .mini-grid b {aspect-ratio:1;display:grid;place-items:center;background:#fffefa;outline:1px solid #9caec0}
+  .wordsearch-generator {background:#e2eeec}
+  .wordsearch-generator b:nth-child(n+5):nth-child(-n+8) {background:#ffdc89}
+  .bingo-generator .mini-grid {width:min(57%,74px);font:min(18cqw,22px)/1 Fraktur}
+  .bingo-generator b {outline-color:#ccb489;font-weight:400}
+  .bingo-generator b:nth-child(5) {background:#d7a445;color:white;font:13cqw Georgia}
+  .packet-builder {background:#e9e7f3}
+  .sheets {
+    width:min(44%,56px);aspect-ratio:.78;background:repeating-linear-gradient(white 0px 10px,#ded7ec 10px 11px);
+    border:1px solid #aaa1c0;box-shadow:-3px 3px white,-4px 4px #bfb4d1,-7px 7px white,-8px 8px #ada2c0;
+    transform:rotate(9deg);text-align:center;font:min(24cqw,30px)/1.65 Hand;
   }
-
-  .gw-home .tool .tool-preview {
-    width: 104px;
-    height: 62px;
+  .text-converter {gap:4%}
+  .convert {font-size:min(25cqw,36px)}
+  .text-converter svg {width:13%}
+  .hand {font:28cqw Hand}
+  .letter-projector {background:#f0e5d7}
+  .project {background:#fffbf2;border-block:4px solid #4b5c6e;padding:2px 10%;font-size:31cqw}
+  @container (max-width:1030px) {
+    .pen-sample {display:none}
+    .schoolbook .gw-home .home-heading h1 {font-size:36px}
+    .schoolbook .gw-home-directory {display:block;columns:2;column-gap:20px}
+    .schoolbook .gw-home .gw-tool-group {display:inline-block;margin-bottom:22px}
+    .book-column {display:contents}
+  }
+  @container (max-width:670px) {
+    .schoolbook .gw-home-directory {columns:1}
+    .schoolbook .gw-home .home-heading {height:96px;margin-bottom:18px}
+    .schoolbook .gw-home .home-heading h1 {font-size:clamp(26px,8.3cqw,32px);max-width:54%}
+    .home-heading img {width:min(42%,160px);right:0}
+    .schoolbook .gw-home .tool {min-height:90px;gap:10px;padding-right:8px}
+    .schoolbook .gw-home .tool h3 {font-size:15px}
+    .schoolbook .gw-home .gw-tool-group h2 {font-size:20px}
   }
 }

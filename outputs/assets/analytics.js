@@ -8,6 +8,7 @@
 
   const pages = {
     '': 'home', 'index.html': 'home', 'handwriting-worksheet-generator.html': 'handwriting',
+    'alphabet-handwriting.html': 'alphabet-handwriting',
     'flashcard-generator.html': 'flashcards', 'reading-practice-generator.html': 'reading',
     'letter-find.html': 'letter-find', 'bibel': 'bible', 'bibel.html': 'bible',
     'bible-lookup-generator.html': 'bible-lookup', 'crossword-generator.html': 'crossword',

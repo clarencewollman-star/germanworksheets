@@ -1,14 +1,54 @@
 const handFont=document.getElementById('hand-font');
 function handwritingConvert(text){return handFont.value==='Handschrift'?convertHandschrift(text):convert(text)}
-handFont.addEventListener('change',()=>{encoded.value=handwritingConvert(source.value);document.fonts.load('26px '+handFont.value).then(render)});
+handFont.addEventListener('change',()=>{
+ if(source)encoded.value=handwritingConvert(source.value);
+ document.fonts.load('26px '+handFont.value).then(render);
+});
 
 const source=document.getElementById('source'),encoded=document.getElementById('encoded'),size=document.getElementById('size'),pages=document.getElementById('pages'),status=document.getElementById('status'),warning=document.getElementById('warning'),printButton=document.getElementById('print');
 const fontSize=document.getElementById('font-size');
 const worksheetType=document.getElementById('worksheet-type');
+const alphabetCase=document.getElementById('alphabet-case');
+const alphabetLetter=document.getElementById('alphabet-letter');
+const alphabetChecklist=document.getElementById('alphabet-custom-option');
+const alphabetChoices=alphabetChecklist?[...alphabetChecklist.querySelectorAll('input[type="checkbox"]')]:[];
+function alphabetPractice(){return !worksheetType||worksheetType.value==='alphabet'}
+// Present short lists as visible choices while keeping the stored select value.
+function showModes(select){
+ const group=document.createElement('div');
+ group.className='practice-modes';
+ group.setAttribute('role','group');
+ const label=select.labels[0];
+ group.setAttribute('aria-label',label.textContent);
+ const buttons=[...select.options].map(option=>{
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent=option.textContent;
+  button.value=option.value;
+  button.addEventListener('click',()=>{
+   if(select.value===button.value)return;
+   select.value=button.value;
+   select.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  group.append(button);
+  return button;
+ });
+ const sync=()=>buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.value===select.value)));
+ select.addEventListener('change',sync);
+ select.hidden=true;
+ label.hidden=select!==alphabetLetter;
+ select.after(group);
+ sync();
+}
+if(worksheetType)showModes(worksheetType);
+if(alphabetLetter)showModes(alphabetLetter);
+function practiceLetters(){
+ return alphabetChoices.filter(choice=>alphabetLetter.value==='all'||choice.checked).map(choice=>choice.value);
+}
 const includeOriginal=document.getElementById('include-original');
 const originalFont=document.getElementById('original-font');
 const originalPassageEncoders={Hand:convert,Handschrift:convertHandschrift,Fraktur:convertFraktur};
-function includesOriginalPassage(){return worksheetType.value==='missing'&&includeOriginal.checked}
+function includesOriginalPassage(){return worksheetType?.value==='missing'&&includeOriginal.checked}
 function originalPassageFont(){return originalFont.value==='worksheet'?handFont.value:originalFont.value}
 const orientation=document.getElementById('orientation');
 try{const savedLayout=localStorage.getItem('handwriting-page-layout');if(['portrait','landscape'].includes(savedLayout))orientation.value=savedLayout}catch{}
@@ -92,6 +132,23 @@ function wrapToWidth(text,limit,measure){
 function wrap(text,pt){return wrapToWidth(text,pageDimensions().w-48-writingStart(pt),line=>width(line,pt))}
 function worksheetRows(text,pt,repeats,blanks){const rows=[];for(let n=0;n<repeats;n++){for(const line of wrap(text,pt)){rows.push({text:line,guide:!!line});if(line)for(let b=0;b<blanks;b++)rows.push({text:'',guide:true})}}return rows}
 
+function alphabetPracticeRows(pt,blanks,pageWidth){
+ const letters=practiceLetters();
+ const availableWidth=pageWidth-48-writingStart(pt);
+ const spaceWidth=width(' ',pt);
+ const rows=[];
+ for(const letter of letters){
+  const forms=alphabetCase.value==='both'?[letter,letter.toLowerCase()]:
+   [alphabetCase.value==='lower'?letter.toLowerCase():letter];
+  const model=forms.map(handwritingConvert).join(' ');
+  const copies=Math.max(1,Math.floor((availableWidth+spaceWidth)/(width(model,pt)+spaceWidth)));
+  rows.push({text:Array(copies).fill(model).join(' '),guide:true});
+  for(let blank=0;blank<blanks;blank++)rows.push({text:'',guide:true});
+ }
+ if(alphabetLetter.value==='all')rows.length-=blanks;
+ return rows;
+}
+
 function missingWordRows(passage,pt,pageWidth){
  const paragraphs=passage.normalize('NFC').trim().split(/\r?\n/);
  const lastLine=paragraphs.at(-1);
@@ -171,13 +228,16 @@ function drawWorksheetText(svg,text,x,y,pt,fill,family=handFont.value||'Hand'){
  svg.append(node('text',{x,y,'font-family':family,'font-size':pt,fill,'font-kerning':'none','font-variant-ligatures':'none'},text));
 }
 
-function renderTracing(text,pt,repeats,blanks,pageWidth,pageHeight){
- const lines=worksheetRows(text,pt,repeats,blanks);
+function renderTracing(lines,pt,pageWidth,pageHeight,label='Tracing worksheet',fillPage=false){
  const isHandschrift=handFont.value==='Handschrift';
  const step=pt*(isHandschrift?1.25:1.6),firstBaseline=84+pt*(isHandschrift?.6:.8);
  const perPage=Math.max(1,Math.floor((pageHeight-24-pt*.55-firstBaseline)/step+1e-9)+1);
+ if(fillPage){
+  if(lines.length<perPage)lines=Array.from({length:perPage},(_,index)=>lines[index%lines.length]);
+  else while(!lines.at(-1).text)lines.pop();
+ }
  for(let offset=0;offset<lines.length;offset+=perPage){
-  const svg=worksheetPage(pageWidth,pageHeight,'Tracing worksheet');
+  const svg=worksheetPage(pageWidth,pageHeight,label);
   for(let i=0;i<perPage;i++){
    const row=lines[offset+i]||{text:'',guide:true};
    if(!row.guide)continue;
@@ -266,20 +326,24 @@ function render(){
  applyPageLayout();
  const {w:pageWidth,h:pageHeight}=pageDimensions();
  const pt=Math.max(16,Math.min(120,Number(fontSize.value)||presets.medium));
- const omitWords=worksheetType.value==='missing';
- const text=omitWords?handwritingConvert(source.value):encoded.value;
+ const omitWords=worksheetType?.value==='missing';
+ const blanks=Number(blankGuides.value);
+ const practiceRows=alphabetPractice()?alphabetPracticeRows(pt,blanks,pageWidth):null;
+ const text=practiceRows?practiceRows.map(row=>row.text).join('\n'):
+  (omitWords?handwritingConvert(source.value):encoded.value);
  const alphabet=handFont.value==='Handschrift'?new Set(Object.keys(handschriftWidths)):supported;
  const missing=[...new Set([...text].filter(ch=>!alphabet.has(ch)&&!['\n','\r','\t'].includes(ch)))];
  warning.textContent=missing.length?'This font has no character for: '+missing.join(' ')+' — replace these characters before printing.':'';
  pages.replaceChildren();
  if(!text.trim()){
-  status.textContent='Add text to create a worksheet.';
+  status.textContent=practiceRows?'Choose at least one letter to create a worksheet.':'Add text to create a worksheet.';
   printButton.disabled=true;
   return;
  }
- const repeats=Math.max(1,Math.min(100,Math.round(Number(repeatCount.value)||1)));
- const blanks=Number(blankGuides.value);
- if(omitWords){
+ const repeats=Math.max(1,Math.min(100,Math.round(Number(repeatCount?.value)||1)));
+ if(practiceRows){
+  renderTracing(practiceRows,pt,pageWidth,pageHeight,'Alphabet practice',alphabetLetter.value!=='all');
+ }else if(omitWords){
   const exercise=missingWordRows(source.value,pt,pageWidth);
   if(exercise.error){
    warning.textContent=exercise.error;
@@ -290,38 +354,93 @@ function render(){
   if(includesOriginalPassage())renderOriginalPassage(source.value,pt,pageWidth,pageHeight);
   renderMissingWords(exercise,pt,repeats,blanks,pageWidth,pageHeight);
  }else{
-  renderTracing(text,pt,repeats,blanks,pageWidth,pageHeight);
+  renderTracing(worksheetRows(text,pt,repeats,blanks),pt,pageWidth,pageHeight);
  }
  status.textContent=pages.children.length+' '+orientation.value+' page'+(pages.children.length===1?'':'s');printButton.disabled=missing.length>0;
 }
 
 function syncWorksheetType(){
+ const letters=alphabetPractice();
  const omitWords=worksheetType.value==='missing';
+ document.getElementById('alphabet-options').hidden=!letters;
+ // Packet Builder supplies the passage and has no letter picker.
+ document.getElementById('worksheet-text').hidden=letters||!alphabetLetter;
+ document.getElementById('repeat-option').hidden=letters;
  document.getElementById('original-passage-option').hidden=!omitWords;
  document.getElementById('original-font-option').hidden=!includesOriginalPassage();
- document.getElementById('handwriting-codes').hidden=omitWords;
+ document.getElementById('handwriting-codes').hidden=omitWords||letters;
 }
-syncWorksheetType();
 function refreshOriginalPassage(){
  syncWorksheetType();
  if(includesOriginalPassage())document.fonts.load('22px '+originalPassageFont()).then(render);
  render();
 }
-worksheetType.addEventListener('change',refreshOriginalPassage);
-includeOriginal.addEventListener('change',refreshOriginalPassage);
-originalFont.addEventListener('change',refreshOriginalPassage);
-repeatCount.addEventListener('input',render);repeatCount.addEventListener('change',()=>{repeatCount.value=Math.max(1,Math.min(100,Math.round(Number(repeatCount.value)||1)));render()});blankGuides.addEventListener('change',render);
-source.addEventListener('input',()=>{encoded.value=handwritingConvert(source.value);render()});encoded.addEventListener('input',render);size.addEventListener('change',()=>{document.getElementById('custom-size').hidden=size.value!=='custom';if(size.value==='custom'){fontSize.focus();return}fontSize.value=presets[size.value];render()});
+if(alphabetLetter){
+ const clearLetters=document.getElementById('clear-letters');
+ const syncLetterSelection=()=>{
+  alphabetChecklist.hidden=alphabetLetter.value!=='custom';
+  const count=alphabetChoices.filter(choice=>choice.checked).length;
+  document.getElementById('letter-count').textContent=count+' selected';
+  clearLetters.disabled=!count;
+ };
+ clearLetters.addEventListener('click',()=>{
+  for(const choice of alphabetChoices){
+   if(!choice.checked)continue;
+   choice.checked=false;
+   choice.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  syncLetterSelection();
+  render();
+  alphabetChoices[0].focus({preventScroll:true});
+ });
+ syncLetterSelection();
+ alphabetCase.addEventListener('change',render);
+ alphabetLetter.addEventListener('change',()=>{syncLetterSelection();render()});
+ alphabetChecklist.addEventListener('change',()=>{syncLetterSelection();if(alphabetLetter.value==='custom')render()});
+}
+if(worksheetType){
+ syncWorksheetType();
+ worksheetType.addEventListener('change',refreshOriginalPassage);
+ includeOriginal.addEventListener('change',refreshOriginalPassage);
+ originalFont.addEventListener('change',refreshOriginalPassage);
+ repeatCount.addEventListener('input',render);
+ repeatCount.addEventListener('change',()=>{
+  repeatCount.value=Math.max(1,Math.min(100,Math.round(Number(repeatCount.value)||1)));
+  render();
+ });
+ source.addEventListener('input',()=>{encoded.value=handwritingConvert(source.value);render()});
+ encoded.addEventListener('input',render);
+}
+blankGuides.addEventListener('change',render);
+size.addEventListener('change',()=>{document.getElementById('custom-size').hidden=size.value!=='custom';if(size.value==='custom'){fontSize.focus();return}fontSize.value=presets[size.value];render()});
 function updateSize(value){const pt=Math.max(16,Math.min(120,Math.round(Number(value)||presets.medium)));fontSize.value=pt;size.value='custom';render()}
 fontSize.addEventListener('input',()=>{if(fontSize.value&&Number(fontSize.value)>=16&&Number(fontSize.value)<=120)updateSize(fontSize.value)});fontSize.addEventListener('change',()=>updateSize(fontSize.value));printButton.addEventListener('click',downloadWorksheetPDF);
-document.fonts.load('26px Hand').then(()=>{encoded.value=handwritingConvert(source.value);render()}).catch(()=>{status.textContent='The handwriting font could not load. Reopen the file in Edge or Chrome.'});
+document.fonts.load('26px '+handFont.value).then(()=>{
+ if(source)encoded.value=handwritingConvert(source.value);
+ render();
+}).catch(()=>{status.textContent='The handwriting font could not load. Reopen the file in Edge or Chrome.'});
 async function exportHandwritingPages(){
  if(includesOriginalPassage())await document.fonts.load('22px '+originalPassageFont());
  await document.fonts.ready;render();if(printButton.disabled)throw new Error(warning.textContent||'Add text to create a worksheet.');const {w,h}=pageDimensions();return GermanPDF.fromSVG([...pages.querySelectorAll('svg')].map(s=>s.cloneNode(true)),w,h);
 }
-async function downloadWorksheetPDF(){printButton.disabled=true;printButton.textContent='Creating PDF…';try{const result=await exportHandwritingPages();const title=source.value.trim().split(/\s+/).slice(0,3).join(' ').replace(/[<>:"/\\|?*\x00-\x1f]/g,'').slice(0,100);GermanPDF.download(GermanPDF.fromPages(result),'HW '+(title||'Worksheet')+'.pdf')}catch(e){warning.textContent=e.message}finally{printButton.textContent='Save PDF';render()}}
+async function downloadWorksheetPDF(){
+ printButton.disabled=true;
+ printButton.textContent='Creating PDF…';
+ try{
+  let title;
+  if(alphabetPractice()){
+   const letters=alphabetLetter.value==='all'?'A-Z':practiceLetters().join(' ');
+   title='Alphabet '+letters+' - '+alphabetCase.selectedOptions[0].textContent;
+  }else{
+   title=source.value.trim().split(/\s+/).slice(0,3).join(' ').replace(/[<>:"/\\|?*\x00-\x1f]/g,'').slice(0,100);
+  }
+  const result=await exportHandwritingPages();
+  GermanPDF.download(GermanPDF.fromPages(result),'HW '+(title||'Worksheet')+'.pdf');
+ }catch(e){warning.textContent=e.message}
+ finally{printButton.textContent='Save PDF';render()}
+}
 
-window.GermanGenerator={setText(text){if(source.value!==text){source.value=text;source.dispatchEvent(new Event("input",{bubbles:true}))}},async exportPages(shared,layout,groupVerses=false,groupSize=1){const previous=orientation.value,originalText=source.value,originalEncoded=encoded.value;try{if(layout)orientation.value=layout;if(!groupVerses)return {pages:await exportHandwritingPages()};const verses=originalText.trim().split(/\r?\n[ \t]*\r?\n(?:[ \t]*\r?\n)*/).filter(v=>v.trim()),result=[];const size=Number.isInteger(groupSize)&&groupSize>0?groupSize:1;
+if(worksheetType)window.GermanGenerator={setText(text){if(source.value!==text){source.value=text;source.dispatchEvent(new Event("input",{bubbles:true}))}},async exportPages(shared,layout,groupVerses=false,groupSize=1){const previous=orientation.value,originalText=source.value,originalEncoded=encoded.value;try{if(layout)orientation.value=layout;if(!groupVerses)return {pages:await exportHandwritingPages()};const verses=originalText.trim().split(/\r?\n[ \t]*\r?\n(?:[ \t]*\r?\n)*/).filter(v=>v.trim()),result=[];const size=Number.isInteger(groupSize)&&groupSize>0?groupSize:1;
  for(let start=0;start<verses.length;start+=size){
    source.value=verses.slice(start,start+size).join('\n\n');
    encoded.value=handwritingConvert(source.value);

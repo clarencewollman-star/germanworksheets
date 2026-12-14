@@ -46,6 +46,9 @@
  let request = 0;
  let verseRows = [];
  const clickedVerses = new Set();
+ const tip=document.getElementById('verse-tip');
+ const tipKey='german-worksheets:verse-selection-known';
+ try{tip.hidden=localStorage.getItem(tipKey)==='yes'}catch{tip.hidden=false}
  let selectedRows = [];
  let selectionAnchor = null;
  let projection;
@@ -109,6 +112,10 @@
   const changed = rows.length !== selectedRows.length || rows.some((row, index) =>
    row.index !== selectedRows[index].index || row.text !== selectedRows[index].text);
   selectedRows = rows;
+  // Keep the chapter still while reading. Retire the hint on the next visit.
+  if(changed && rows.length>1 && !tip.hidden){
+   try{localStorage.setItem(tipKey,'yes')}catch{}
+  }
   selectionActions.hidden = !rows.length;
   updateSelectionSummary();
   if (changed) selectionStatus.textContent = '';

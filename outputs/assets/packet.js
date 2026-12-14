@@ -42,4 +42,11 @@ async function assemble(){
  return [...students,...(document.getElementById('answers').checked?answers:[])];
 }
 async function build(download){if(busy)return;error.textContent='';lock(true);try{if(!cached)cached=await assemble();showPreview(cached);if(!download)window.GermanAnalytics?.record('create');status.textContent=cached.length+' pages · ready';if(download){const title=text.value.trim().split(/\s+/).slice(0,3).join(' ').replace(/[<>:"/\\|?*\x00-\x1f]/g,'').replace(/[. ]+$/g,'').slice(0,100);GermanPDF.download(GermanPDF.fromPages(cached),'Packet '+(title||'German Worksheets')+'.pdf')}}catch(e){cached=null;preview.replaceChildren();error.textContent=e.message;status.textContent='Check the settings above.'}finally{lock(false)}}
-previewButton.addEventListener('click',()=>build(false));downloadButton.addEventListener('click',()=>build(true));
+previewButton.addEventListener('click',async()=>{
+ if(!cached)await build(false);
+ if(!cached)return;
+ preview.tabIndex=-1;
+ preview.focus({preventScroll:true});
+ preview.scrollIntoView({block:'start'});
+});
+downloadButton.addEventListener('click',()=>build(true));

@@ -6,7 +6,20 @@ const supported=new Set(["\u0000","\r"," ","!","\"","#","$","%","&","'","(",")",
 const cardSet=document.getElementById('card-set');
 const pictureCase=document.getElementById('picture-case');
 const showPictures=document.getElementById('show-pictures');
+const cardsPerPage=document.getElementById('cards-per-page');
+const showLetterNames=document.getElementById('show-letter-names');
 const silentHShow=document.getElementById('silent-h-show');
+const letterNames={
+ a:'A',b:'Be',c:'Ce',d:'De',e:'E',f:'Ef',g:'Ge',h:'Ha',i:'I',j:'Jot',k:'Ka',l:'El',m:'Em',
+ n:'En',o:'O',p:'Pe',q:'Ku',r:'Er',s:'Es',t:'Te',u:'U',v:'Vau',w:'We',x:'Ix',y:'Ypsilon',z:'Zett',
+ ä:'Ä',ö:'Ö',ü:'Ü',ß:'Eszett'
+};
+function letterName(label){
+ // The two forms on a paired card share a name, including long and round s.
+ const forms=label.replace(/[ſÝ]/g,'s').toLowerCase().split(/\s+/);
+ const letter=forms[0];
+ return letter.length===1&&forms.every(form=>form===letter)?letterNames[letter]:undefined;
+}
 // Look up the unencoded word so that mixed levels and every font use the same number.
 const levelByWord=new Map(Object.entries(sightWordLevels).flatMap(
  ([level,words])=>words.map(word=>[word,level])
@@ -60,6 +73,7 @@ async function selectDeck(){
  const kind=cardSet.value;
  const readerDeck=readerDecks[kind];
  document.getElementById('show-pictures-control').hidden=!readerDeck;
+ document.getElementById('show-letter-names-control').hidden=kind!=='alphabet'&&kind!=='words';
  document.getElementById('picture-case-control').hidden=kind!=='alphabet';
  document.getElementById('color-choices').hidden=kind!=='colors';
  document.getElementById('silent-h-control').hidden=kind!=='silent-h';
@@ -79,11 +93,20 @@ async function selectDeck(){
 }
 cardSet.addEventListener('change',selectDeck);
 showPictures.addEventListener('change',selectDeck);
+cardsPerPage.addEventListener('change',render);
+showLetterNames.addEventListener('change',render);
 function render(){
 if(!ready)return;
 for(const previous of pages.querySelectorAll("canvas"))previous.width=0;
 pages.replaceChildren();error.textContent='';
 const kind=cardSet.value;
+const perPage=Number(cardsPerPage.value);
+const columns=perPage/3;
+const cardWidth=612/columns;
+const cardHeight=264;
+document.getElementById('cutting-directions').textContent=columns===2
+ ?'Cut down the center at 4¼ inches from the left and across at 3⅔ and 7⅓ inches from the top.'
+ :'Cut across at 3⅔ and 7⅓ inches from the top.';
 const readerDeck=readerDecks[kind];
 const illustrated=kind==='colors'||Boolean(readerDeck&&showPictures.checked);
 const cards=kind==='colors'?selectedColors():kind==='alphabet' && pictureCase.value==='lower'
@@ -91,50 +114,126 @@ const cards=kind==='colors'?selectedColors():kind==='alphabet' && pictureCase.va
 const presetWords={'silent-h':silentHDecks[silentHShow.value],'sight-words':selectedSightWords()}[kind];
 const list=presetWords??(kind==='colors'||readerDeck?cards.map(pictureLabel)
  :words.value.split(/\r?\n/).map(s=>s.trim().normalize('NFC')).filter(Boolean));
-save.disabled=true;if(!list.length){status.textContent=kind==='colors'?'Choose at least one color.':illustrated?'Loading pictures…':'Add words to create cards.';return}if(list.length>300){error.textContent='Please use up to 300 cards at a time.';return}const handschrift=style.value==='Handschrift',script=style.value==='script',fraktur=style.value==='fraktur',pt=Math.max(16,Math.min(160,Number(size.value)||64)),converted=list.map(w=>kind==='sounds'&&w==='_st'?'st':w).map(encodeCard);if(script||fraktur||handschrift){const missing=[...new Set(converted.join('').split('').filter(c=>!(handschrift?new Set(Object.keys(handschriftWidths)):fraktur?frakturSupported:supported).has(c)))];if(missing.length){error.textContent='This font does not include: '+missing.join(' ')+'. Use Print or change these characters.';return}}
+save.disabled=true;
+if(!list.length){
+ status.textContent=kind==='colors'?'Choose at least one color.':illustrated?'Loading pictures…':'Add words to create cards.';
+ return;
+}
+if(list.length>300){
+ error.textContent='Please use up to 300 cards at a time.';
+ return;
+}
+const handschrift=style.value==='Handschrift',script=style.value==='script',fraktur=style.value==='fraktur';
+const pt=Math.max(16,Math.min(160,Number(size.value)||64));
+const converted=list.map(label=>{
+ if(kind!=='sounds')return [encodeCard(label)];
+ return label.split(' ').map(form=>encodeCard(form==='_st'?'st':form));
+});
+if(script||fraktur||handschrift){
+ const glyphs=handschrift?new Set(Object.keys(handschriftWidths)):fraktur?frakturSupported:supported;
+ const missing=[...new Set(converted.flat().join('').split('').filter(char=>!glyphs.has(char)))];
+ if(missing.length){
+  error.textContent='This font does not include: '+missing.join(' ')+'. Use Print or change these characters.';
+  return;
+ }
+}
 let fitted=0;
 const family=handschrift?'Handschrift':script?'Hand':fraktur?'Fraktur':'Arial';
-const textWidth=illustrated?306:540;
+const textWidth=(illustrated?306:540)/columns;
+const cornerLabels=kind==='sight-words'?list.map(word=>levelByWord.get(word)):
+ showLetterNames.checked&&(kind==='alphabet'||kind==='words')?list.map(letterName):[];
+const uniformTextHeight=kind==='sight-words'?194:216;
 const uniformSize=kind==='colors'||Boolean(presetWords);
 let deckSize=pt;
 if(uniformSize){
  const measure=document.createElement('canvas').getContext('2d');
  measure.font=pt+'px '+family;
- for(const word of converted){
+ for(const [word] of converted){
   const m=measure.measureText(word);
   const width=Math.max(m.width,m.actualBoundingBoxLeft+m.actualBoundingBoxRight);
   const height=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
-  deckSize=Math.min(deckSize,pt*Math.min(1,textWidth/Math.max(1,width),216/Math.max(1,height)));
+  deckSize=Math.min(deckSize,pt*Math.min(1,textWidth/Math.max(1,width),uniformTextHeight/Math.max(1,height)));
  }
 }
 
 function drawSheet(canvas,start,scale){
-canvas.width=612*scale;canvas.height=792*scale;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Flashcards: '+list.slice(start,start+3).join(', '));const c=canvas.getContext('2d');c.scale(scale,scale);c.fillStyle='white';c.fillRect(0,0,612,792);c.strokeStyle='#a0a0a0';c.lineWidth=.5;c.setLineDash([4,4]);for(const y of [264,528]){c.beginPath();c.moveTo(18,y);c.lineTo(594,y);c.stroke()}c.setLineDash([]);
-converted.slice(start,start+3).forEach((word,i)=>{let actual=deckSize;c.font=actual+'px '+family;let m=c.measureText(word);const finalSt=kind==='sounds' && list[start+i]==='_st';
+canvas.width=612*scale;canvas.height=792*scale;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Flashcards: '+list.slice(start,start+perPage).join(', '));
+const c=canvas.getContext('2d');c.scale(scale,scale);c.fillStyle='white';c.fillRect(0,0,612,792);
+c.strokeStyle='#a0a0a0';c.lineWidth=.5;c.setLineDash([4,4]);
+c.beginPath();
+for(const y of [cardHeight,cardHeight*2]){
+ c.moveTo(18,y);c.lineTo(594,y);
+}
+if(columns===2){
+ c.moveTo(cardWidth,18);c.lineTo(cardWidth,774);
+}
+c.stroke();c.setLineDash([]);
+converted.slice(start,start+perPage).forEach((lines,i)=>{
+const left=i%columns*cardWidth;
+const top=Math.floor(i/columns)*cardHeight;
+const cornerLabel=cornerLabels[start+i];
+const contentCenterY=top+(cornerLabel?121:132);
+const textHeight=cornerLabel?194:216;
+const gap=lines.length>1?24:0;
+const finalSt=kind==='sounds'&&list[start+i]==='_st';
+let actual=deckSize;
+c.font=actual+'px '+family;
+let measurements=lines.map(line=>c.measureText(line));
+const inkHeight=metrics=>metrics.reduce((height,m)=>height+m.actualBoundingBoxAscent+m.actualBoundingBoxDescent,0);
 if(!uniformSize){
- const width=Math.max(m.width,m.actualBoundingBoxLeft+m.actualBoundingBoxRight)+(finalSt ? .58*actual:0);
- if(width>textWidth){actual*=textWidth/width;fitted++;c.font=actual+'px '+family;m=c.measureText(word)}
- const height=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
- if(height>216){actual*=216/height;c.font=actual+'px '+family;m=c.measureText(word)}
+ const width=Math.max(...measurements.map(m=>Math.max(m.width,m.actualBoundingBoxLeft+m.actualBoundingBoxRight)))+(finalSt ? .58*actual : 0);
+ const height=inkHeight(measurements);
+ if(width>textWidth)fitted++;
+ actual*=Math.min(1,textWidth/Math.max(1,width),(textHeight-gap)/Math.max(1,height));
+ c.font=actual+'px '+family;
+ measurements=lines.map(line=>c.measureText(line));
 }
 c.fillStyle='#202822';if(illustrated){
- if(kind==='colors'){c.fillStyle=cards[start+i].hex;c.beginPath();c.roundRect(370,i*264+52,194,160,12);c.fill();c.strokeStyle='#999';c.lineWidth=.7;c.stroke();c.fillStyle='#202822';}else{
+ if(kind==='colors'){c.fillStyle=cards[start+i].hex;c.beginPath();c.roundRect(left+370/columns,top+52,194/columns,160,12/columns);c.fill();c.strokeStyle='#999';c.lineWidth=.7;c.stroke();c.fillStyle='#202822';}else{
  const image=cards[start+i].image;
- const scale=Math.min(206/image.naturalWidth,207/image.naturalHeight);
+ const scale=Math.min(206/columns/image.naturalWidth,(cornerLabel?192:207)/image.naturalHeight);
  const w=image.naturalWidth*scale,h=image.naturalHeight*scale;
- c.drawImage(image,467-w/2,i*264+132-h/2,w,h);
+ c.drawImage(image,left+467/columns-w/2,contentCenterY-h/2,w,h);
  }
 }
 const lead=finalSt ? .58*actual : 0;
-const x=((illustrated?354:612)+lead-m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2+m.actualBoundingBoxLeft;const y=i*264+132+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;if(finalSt)c.fillRect(x-m.actualBoundingBoxLeft-lead,y-.035*actual,.5*actual,.035*actual);
-c.fillText(word,x,y);
-if(kind==='sight-words'){
+const centerX=left+(illustrated?354/columns:cardWidth)/2;
+let lineTop=contentCenterY-(inkHeight(measurements)+gap)/2;
+lines.forEach((line,index)=>{
+ const m=measurements[index];
+ const x=centerX+(lead+m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2;
+ const y=lineTop+m.actualBoundingBoxAscent;
+ if(finalSt)c.fillRect(x-m.actualBoundingBoxLeft-lead,y-.035*actual,.5*actual,.035*actual);
+ c.fillText(line,x,y);
+ lineTop=y+m.actualBoundingBoxDescent+gap;
+});
+if(cornerLabel){
  c.save();
- c.font='bold 13px Arial, sans-serif';
- c.fillStyle='#646a70';
  c.textAlign='right';
  // Inset from both the paper edge and the bottom cut of each card.
- c.fillText(levelByWord.get(list[start+i]),612-24,(i+1)*264-24);
+ const right=left+cardWidth-(columns===2?16:24);
+ const baseline=top+cardHeight-24;
+ if(kind==='sight-words'){
+  c.font='bold 13px Arial, sans-serif';
+  c.fillStyle='#646a70';
+  c.fillText(cornerLabel,right,baseline);
+ }else{
+  c.font='italic 13px Arial, sans-serif';
+  const padding=8;
+  const pillHeight=21;
+  const labelWidth=c.measureText(cornerLabel).width;
+  const pillWidth=Math.max(26,labelWidth+2*padding);
+  c.fillStyle='white';
+  c.strokeStyle='black';
+  c.lineWidth=.75;
+  c.beginPath();
+  c.roundRect(right-pillWidth,baseline-15,pillWidth,pillHeight,pillHeight/2);
+  c.fill();
+  c.stroke();
+  c.fillStyle='black';
+  const textRight=right-(pillWidth-labelWidth)/2;
+  c.fillText(cornerLabel,textRight,baseline);
+ }
  c.restore();
 }
 });
@@ -142,7 +241,7 @@ if(kind==='sight-words'){
 // Keep large decks light enough for phone previews. Reuse one full-size
 // sheet for the PDF so the entire deck never needs to be in memory at 3x.
 const previewScale=list.length>30?1:2;
-for(let start=0;start<list.length;start+=3){
+for(let start=0;start<list.length;start+=perPage){
  const canvas=document.createElement('canvas');
  drawSheet(canvas,start,previewScale);
  pages.append(canvas);
@@ -152,7 +251,7 @@ status.textContent=list.length+(list.length===1?' card · ':' cards · ')+count+
 save.disabled=false;
 return function buildPDF(){
  const sheet=document.createElement('canvas'),sheets=[];
- for(let start=0;start<list.length;start+=3){
+ for(let start=0;start<list.length;start+=perPage){
   drawSheet(sheet,start,3);
   sheets.push(GermanPDF.canvasPage(sheet));
  }

@@ -28,9 +28,8 @@ function pairedLabel(upper,lower){return upper+' '+lower+(lower==='s'?' ſ':'')}
 function pictureLabel(card){
  if(cardSet.value==='colors')return card.name;
  if(cardSet.value==='alphabet'){
-  if(pictureCase.value==='lower')return card.forms[0];
-  if(pictureCase.value==='upper')return card.forms[1];
-  return pairedLabel(card.forms[1],card.forms[0]);
+  const [lower,upper]=card.forms;
+  return upper?pairedLabel(upper,lower):lower;
  }
  return [...card.forms].reverse().join(' ');
 }
@@ -38,6 +37,17 @@ function withLongS(cards,isS,makeCard){
  const index=cards.findIndex(isS);
  if(index<0)return cards;
  return [...cards.slice(0,index+1),makeCard(cards[index]),...cards.slice(index+1)];
+}
+function alphabetDeck(cards,letterCase){
+ if(letterCase==='paired')return cards;
+ const uppercase=cards.map(card=>({...card,forms:[card.forms[1]]}));
+ if(letterCase==='upper')return uppercase;
+ const lowercase=withLongS(
+  cards.map(card=>({...card,forms:[card.forms[0]]})),
+  card=>card.forms[0]==='s',
+  card=>({...card,forms:['ſ']})
+ );
+ return letterCase==='separate'?[...uppercase,...lowercase]:lowercase;
 }
 function encodeCard(word){
  const encode=style.value==='Handschrift'?convertHandschrift:style.value==='script'?convert:
@@ -109,8 +119,7 @@ document.getElementById('cutting-directions').textContent=columns===2
  :'Cut across at 3⅔ and 7⅓ inches from the top.';
 const readerDeck=readerDecks[kind];
 const illustrated=kind==='colors'||Boolean(readerDeck&&showPictures.checked);
-const cards=kind==='colors'?selectedColors():kind==='alphabet' && pictureCase.value==='lower'
- ?withLongS(deck,card=>card.forms[0]==='s',card=>({forms:['ſ','S'],image:card.image})):deck;
+const cards=kind==='colors'?selectedColors():kind==='alphabet'?alphabetDeck(deck,pictureCase.value):deck;
 const presetWords={'silent-h':silentHDecks[silentHShow.value],'sight-words':selectedSightWords()}[kind];
 const list=presetWords??(kind==='colors'||readerDeck?cards.map(pictureLabel)
  :words.value.split(/\r?\n/).map(s=>s.trim().normalize('NFC')).filter(Boolean));
@@ -175,18 +184,22 @@ const cornerLabel=cornerLabels[start+i];
 const contentCenterY=top+(cornerLabel?121:132);
 const textHeight=cornerLabel?194:216;
 const gap=lines.length>1?24:0;
-const finalSt=kind==='sounds'&&list[start+i]==='_st';
+const label=list[start+i];
+const finalSt=kind==='sounds'&&label==='_st';
 let actual=deckSize;
 c.font=actual+'px '+family;
 let measurements=lines.map(line=>c.measureText(line));
 const inkHeight=metrics=>metrics.reduce((height,m)=>height+m.actualBoundingBoxAscent+m.actualBoundingBoxDescent,0);
+let cue=fraktur?measureFrakturCapitalCue(c,label,actual):null;
 if(!uniformSize){
- const width=Math.max(...measurements.map(m=>Math.max(m.width,m.actualBoundingBoxLeft+m.actualBoundingBoxRight)))+(finalSt ? .58*actual : 0);
+ const width=Math.max(...measurements.map(m=>Math.max(m.width,m.actualBoundingBoxLeft+m.actualBoundingBoxRight)))
+  +(finalSt ? .58*actual : 0)+(cue?.width??0);
  const height=inkHeight(measurements);
  if(width>textWidth)fitted++;
  actual*=Math.min(1,textWidth/Math.max(1,width),(textHeight-gap)/Math.max(1,height));
  c.font=actual+'px '+family;
  measurements=lines.map(line=>c.measureText(line));
+ cue=fraktur?measureFrakturCapitalCue(c,label,actual):null;
 }
 c.fillStyle='#202822';if(illustrated){
  if(kind==='colors'){c.fillStyle=cards[start+i].hex;c.beginPath();c.roundRect(left+370/columns,top+52,194/columns,160,12/columns);c.fill();c.strokeStyle='#999';c.lineWidth=.7;c.stroke();c.fillStyle='#202822';}else{
@@ -201,10 +214,14 @@ const centerX=left+(illustrated?354/columns:cardWidth)/2;
 let lineTop=contentCenterY-(inkHeight(measurements)+gap)/2;
 lines.forEach((line,index)=>{
  const m=measurements[index];
- const x=centerX+(lead+m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2;
+ const x=centerX+(lead+m.actualBoundingBoxLeft-m.actualBoundingBoxRight-(cue?.width??0))/2;
  const y=lineTop+m.actualBoundingBoxAscent;
  if(finalSt)c.fillRect(x-m.actualBoundingBoxLeft-lead,y-.035*actual,.5*actual,.035*actual);
  c.fillText(line,x,y);
+ if(cue){
+  drawFrakturCapitalCue(c,cue,x+m.actualBoundingBoxRight,y+m.actualBoundingBoxDescent,
+   m.actualBoundingBoxAscent+m.actualBoundingBoxDescent);
+ }
  lineTop=y+m.actualBoundingBoxDescent+gap;
 });
 if(cornerLabel){

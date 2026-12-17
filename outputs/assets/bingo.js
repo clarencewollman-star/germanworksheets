@@ -111,14 +111,23 @@
   function centeredText(ctx, text, family, size, cx, cy, maxWidth, maxHeight) {
     ctx.font = `${size}px ${family}`;
     let metrics = ctx.measureText(text);
-    const fit = Math.min(1, maxWidth / (metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight),
+    let cue = family === 'Fraktur' ? measureFrakturCapitalCue(ctx, text, size) : null;
+    const width = metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight + (cue?.width ?? 0);
+    const fit = Math.min(1, maxWidth / width,
       maxHeight / (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent));
     if (fit < 1) {
-      ctx.font = `${size * fit}px ${family}`;
+      size *= fit;
+      ctx.font = `${size}px ${family}`;
       metrics = ctx.measureText(text);
+      if (cue) cue = measureFrakturCapitalCue(ctx, text, size);
     }
-    ctx.fillText(text, cx + (metrics.actualBoundingBoxLeft - metrics.actualBoundingBoxRight) / 2,
-      cy + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2);
+    const x = cx + (metrics.actualBoundingBoxLeft - metrics.actualBoundingBoxRight - (cue?.width ?? 0)) / 2;
+    const y = cy + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+    ctx.fillText(text, x, y);
+    if (cue) {
+      drawFrakturCapitalCue(ctx, cue, x + metrics.actualBoundingBoxRight, y + metrics.actualBoundingBoxDescent,
+        metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent);
+    }
   }
 
   function paintPictures(ctx, entry, keys, images, x, y, width, height) {
@@ -272,14 +281,14 @@
     ctx.stroke();
   }
 
-  function paintCaller(ctx, entries, page, pages, {kind, pictures, images}) {
+  function paintCaller(ctx, entries, page, pages, {kind, pictures, images, font, casing}) {
     ctx.fillStyle = ink;
     ctx.font = 'bold 22px Arial';
     ctx.fillText('Bingo · Checkliste', 60, 70);
     ctx.font = '12px Arial';
     ctx.fillText('Markiere jeden Eintrag, sobald er aufgerufen wurde.', 60, 92);
     if (pages > 1) ctx.fillText(`Seite ${page} / ${pages}`, 60, 755);
-    ctx.font = pictures ? '13px Arial' : '16px Arial';
+    const frakturLetters = kind === 'letters' && !pictures && font === 'Fraktur' && casing !== 'lower';
     ctx.strokeStyle = ink;
     ctx.lineWidth = 1;
     const columns = pictures ? 3 : 4;
@@ -296,7 +305,12 @@
       if (label === '-st') label = '-st (Obst)';
       ctx.strokeRect(x, center - 6, 12, 12);
       if (pictures) paintPictures(ctx, entry, entry.pictures, images, x + 19, y, 61, 52);
-      ctx.fillText(label, x + (pictures ? 85 : 20), center + 5);
+      if (frakturLetters) {
+        centeredText(ctx, label, font, 19, x + 34, center, 28, 20);
+      } else {
+        ctx.font = pictures ? '13px Arial' : '16px Arial';
+        ctx.fillText(label, x + (pictures ? 85 : 20), center + 5);
+      }
     });
   }
 

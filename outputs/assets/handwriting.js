@@ -145,6 +145,23 @@ function writingBox(text,pt){
  const box=GermanPDF.textBox(passageMeasure,text);
  return {inset:box.inset,width:Math.max(box.width,box.inset+width(text,pt))};
 }
+const referencePattern=/^(?:[1-4]\.?\s*)?[\p{L}\p{M}][\p{L}\p{M} .-]*\s+\d+:\d+(?:[-–]\d+)?(?:,\s*\d+(?:[-–]\d+)?)*$/u;
+// A single pasted line break is a space in booklets. Preserve blank lines and
+// use the original spelling to identify references even with handwriting codes.
+function flowPassage(text,plain=text){
+ if(!foldedBooklet()||!text.includes('\n'))return text;
+ const lines=text.split(/\r?\n/);
+ const original=plain.split(/\r?\n/);
+ const paragraphs=[];
+ let join=false;
+ for(const [i,line] of lines.entries()){
+  const prose=line.trim()!==''&&!referencePattern.test((original[i]??line).trim());
+  if(join&&prose)paragraphs[paragraphs.length-1]+=' '+line;
+  else paragraphs.push(line);
+  join=prose;
+ }
+ return paragraphs.join('\n');
+}
 function wrapToWidth(text,limit,measure){
  const lines=[];
  for(const paragraph of text.split('\n')){
@@ -164,7 +181,9 @@ function wrapToWidth(text,limit,measure){
  }
  return lines;
 }
-function wrap(text,pt){return wrapToWidth(text,writingArea().right-writingStart(pt),line=>writingBox(line,pt).width)}
+function wrap(text,pt){
+ return wrapToWidth(flowPassage(text,source?.value),writingArea().right-writingStart(pt),line=>writingBox(line,pt).width);
+}
 function worksheetRows(lines,repeats,blanks){
  const rows=[];
  for(let n=0;n<repeats;n++){
@@ -195,9 +214,8 @@ function alphabetPracticeRows(pt,blanks){
 }
 
 function missingWordRows(passage,pt){
- const paragraphs=passage.normalize('NFC').trim().split(/\r?\n/);
+ const paragraphs=flowPassage(passage.normalize('NFC').trim()).split(/\r?\n/);
  const lastLine=paragraphs.at(-1);
- const referencePattern=/^(?:[1-4]\.?\s*)?[\p{L}\p{M}][\p{L}\p{M} .-]*\s+\d+:\d+(?:[-–]\d+)?(?:,\s*\d+(?:[-–]\d+)?)*$/u;
  const reference=referencePattern.test(lastLine.trim())?paragraphs.pop().trim():'';
  const wordParts=/[\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*|[^\p{L}\p{M}]+/gu;
  const limit=writingArea().right-writingStart(pt),space=width(' ',pt);
@@ -468,7 +486,7 @@ function originalPassageLines(text,pt){
  const family=selectedFont==='Arial'?'Arial, sans-serif':selectedFont;
  const area=writingArea();
  const modelSize=Math.min(pt,22);
- const paragraph=text.normalize('NFC').trim();
+ const paragraph=flowPassage(text.normalize('NFC').trim());
  const content=originalPassageEncoders[selectedFont]?.(paragraph)??paragraph;
  passageMeasure.font=modelSize+'px '+family;
  passageMeasure.fontKerning='none';

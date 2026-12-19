@@ -61,6 +61,8 @@
   .blend {font-size:min(31cqw,44px)}
   .blend span,.find b {color:#b34c35}
   .letter-find,.text-converter {background:#e9edf6}
+  .book-sample.letter-families-generator {background:#f6eadb}
+  .book-sample .family-example {width:min(92%,128px)}
   .find {font:min(26cqw,32px)/1.18 Fraktur;word-spacing:4px}
   .find b {font-weight:400;border:1px solid;border-radius:50%;padding:0 4px}
   .old-book {width:88%;position:absolute;mix-blend-mode:multiply}

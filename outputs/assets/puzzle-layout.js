@@ -1,11 +1,14 @@
-// Match the handwriting worksheet's header inset and reserve room for hole punching.
-const puzzleMargins = {side:48,titleBaseline:76,bottom:48};
+function puzzleArea(width,height){
+ const area=GermanPDF.worksheetArea(width,height);
+ return {...area,titleBaseline:area.top+28,columnWidth:(area.width-24)/2,clueBottom:area.bottom-12};
+}
 function puzzleAnswerBlank(word){return '_'.repeat(Math.max(12,Math.min(28,[...word].length+6)))}
 function puzzleCellSize(columns,rows,top,width,height,size='medium'){
- const availableWidth=width-2*puzzleMargins.side;
+ const area=puzzleArea(width,height);
+ const availableWidth=area.width-1; // include the outside grid stroke
  const regular=Math.min(25,availableWidth/columns,Math.max(120,height-330-top)/rows);
  const scale={small:.75,medium:1,large:1.3}[size]||1;
- return Math.min(regular*scale,availableWidth/columns,Math.max(24,height-puzzleMargins.bottom-top-100)/rows);
+ return Math.min(regular*scale,availableWidth/columns,Math.max(24,area.clueBottom-top-100)/rows);
 }
 
 function versesPerPuzzle(mode, count) {
@@ -27,6 +30,9 @@ function puzzleVerseLabel(index, count, mode) {
   return first === last ? first : first + '–' + last;
 }
 function drawPuzzleClue(ctx, text, x, baseline, maxWidth) {
+  const {inset}=GermanPDF.textBox(ctx,text);
+  x+=inset;
+  maxWidth-=inset;
   if (!text.includes('__')) {
     ctx.fillText(text, x, baseline, maxWidth);
     return;
@@ -44,12 +50,12 @@ function drawPuzzleClue(ctx, text, x, baseline, maxWidth) {
   ctx.restore();
 }
 
-function drawPuzzleName(ctx, pageWidth) {
-  const right = pageWidth - puzzleMargins.side;
+function drawPuzzleName(ctx, pageWidth, pageHeight) {
+  const {right,titleBaseline} = puzzleArea(pageWidth,pageHeight);
   ctx.save();
   ctx.font = '12px Arial';
-  ctx.fillText('Name', right - 162, puzzleMargins.titleBaseline);
-  ctx.fillRect(right - 126, puzzleMargins.titleBaseline, 126, 0.7);
+  ctx.fillText('Name', right - 162, titleBaseline);
+  ctx.fillRect(right - 126, titleBaseline, 126, 0.7);
   ctx.restore();
 }
 function printablePuzzlePages(pages, studentCount, selection) {

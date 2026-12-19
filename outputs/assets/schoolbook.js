@@ -30,6 +30,7 @@
       'flashcard-generator': '<div class="mini-flash"><span>Aa</span><img alt="" src="assets/alphabet-reader/a.png"></div>',
       'reading-practice-generator': '<span class="blend">M<span>a</span></span><span class="blend">m<span>a</span></span>',
       'letter-find': '<span class="find">b <b>a</b> d<br><b>a</b> d b</span>',
+      'letter-families-generator': '<div class="family-example"><span>B</span><span>'+convertHandschrift('b')+'</span><img alt="" src="assets/alphabet-reader/b.png"></div>',
       'bibel': '<img class="old-book" alt="" src="assets/fibel/reading-images-color/fibel-20-buch.jpg">',
       'bible-lookup-generator': '<div class="verse"><small>1 Mose 1:1</small><br>Am Anfang<br>_____ Gott</div>',
       'crossword-generator': grid('.H...BAUM..U....S...'),
@@ -76,7 +77,6 @@
     const pages = one('#pages');
     const save = one('#print');
     const status = one('#status');
-    const layout = one('#orientation');
     const main = one('main');
     main.classList.add('book-writing');
     const work = document.createElement('div');
@@ -114,7 +114,8 @@
     let current = 0;
     function update() {
       const count = pages.childElementCount;
-      desk.classList.toggle('portrait', layout.value === 'portrait');
+      const box = pages.querySelector('svg')?.viewBox.baseVal;
+      if (box) desk.style.setProperty('--sheet-ratio',box.width / box.height);
       current = Math.max(0,Math.min(current,count-1));
       Array.from(pages.children).forEach((page,i)=>page.classList.toggle('shown',i===current));
       steps.hidden = count < 2;

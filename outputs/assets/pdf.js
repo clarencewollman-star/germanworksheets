@@ -1,5 +1,28 @@
 /* Shared PDF output for every German Worksheets tool. Page sizes are in points. */
+const worksheetMargins=Object.freeze({binding:54,other:36});
 window.GermanPDF={
+ // Reserve the long binding edge on each worksheet or workbook page.
+ worksheetArea(width,height,{folded=false}={}){
+  const {binding,other}=worksheetMargins;
+  const landscape=width>height;
+  // Folded pages alternate binding sides and need no hole-punch allowance.
+  const left=landscape||folded?other:binding,top=landscape&&!folded?binding:other,right=width-other,bottom=height-other;
+  return {left,top,right,bottom,width:right-left,height:bottom-top,centerX:(left+right)/2};
+ },
+ // Pair outermost pages first. Each sheet has a front and a short-edge-flipped back.
+ bookletSides(pages){
+  if(pages.length%4)throw new Error('A folded booklet needs a multiple of four pages.');
+  const sides=[];
+  for(let left=0,right=pages.length-1;left<right;left+=2,right-=2){
+   sides.push([pages[right],pages[left]],[pages[left+1],pages[right-1]]);
+  }
+  return sides;
+ },
+ // Script strokes can extend beyond the text advance on either side.
+ textBox(ctx,text){
+  const m=ctx.measureText(text),inset=Math.max(0,m.actualBoundingBoxLeft);
+  return {inset,width:inset+Math.max(m.width,m.actualBoundingBoxRight)};
+ },
  canvasPage(canvas,width=612,height=792,role='student'){
   return {dataUrl:canvas.toDataURL('image/jpeg',.98),width,height,pixelWidth:canvas.width,pixelHeight:canvas.height,role};
  },
@@ -44,7 +67,7 @@ window.GermanPDF={
    for(const el of svg.children){const a=n=>el.getAttribute(n),n=k=>Number(a(k)||0);c.save();
     if(el.tagName==='rect'){c.fillStyle=a('fill')||'black';c.fillRect(n('x'),n('y'),n('width'),n('height'))}
     else if(el.tagName==='line'){c.strokeStyle=a('stroke')||'black';c.lineWidth=n('stroke-width')||1;c.setLineDash((a('stroke-dasharray')||'').split(/[ ,]+/).filter(Boolean).map(Number));c.beginPath();c.moveTo(n('x1'),n('y1'));c.lineTo(n('x2'),n('y2'));c.stroke()}
-    else if(el.tagName==='text'){c.font=n('font-size')+'px '+a('font-family');c.fontKerning='none';c.textAlign=a('text-anchor')==='end'?'right':'left';c.fillStyle=a('fill')||'black';c.fillText(el.textContent,n('x'),n('y'))}c.restore();
+    else if(el.tagName==='text'){c.font=n('font-size')+'px '+a('font-family');c.fontKerning='none';c.textAlign=a('text-anchor')==='end'?'right':a('text-anchor')==='middle'?'center':'left';c.fillStyle=a('fill')||'black';c.fillText(el.textContent,n('x'),n('y'))}c.restore();
    }
    result.push(this.canvasPage(canvas,width,height));canvas.width=canvas.height=1;
   }return result;

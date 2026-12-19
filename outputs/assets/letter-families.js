@@ -6,11 +6,11 @@
   const save = get('save');
   const status = get('status');
   const error = get('error');
-  const width = 612, height = 792, leftMargin = 72, rightMargin = 36, bottomMargin = 42;
-  const rightEdge = width - rightMargin, contentWidth = rightEdge - leftMargin;
-  const contentCenter = leftMargin + contentWidth / 2;
-  const familyTop = 83, groupPadding = 6, cellGap = 10, groupGap = 8;
-  const ink = '#181818', border = '#878787', pasteBorder = '#b0b0b0';
+  const width = 612, height = 792;
+  const {left: leftMargin, right: rightEdge, width: contentWidth, centerX: contentCenter, bottom} = GermanPDF.worksheetArea(width, height);
+  const familyTop = 77, groupPadding = 6, cellGap = 10, groupGap = 8, cutLineSpace = 46;
+  const ink = '#181818', border = '#566473', pasteBorder = '#91a0ae', navy = '#193652';
+  get('script').textContent = convertHandschrift('b');
   const encoders = {Fraktur: convertFraktur, Handschrift: convertHandschrift, Hand: convert};
   const longS = {Fraktur: 's', Handschrift: 'Ý', Hand: 'Ý'};
   const fontSets = {mixed: ['Fraktur', 'Handschrift'], all: ['Fraktur', 'Handschrift', 'Hand', 'Arial']};
@@ -51,15 +51,16 @@
     get('letters').hidden = !isAlphabet;
     get('sounds').hidden = isAlphabet;
     get('summary').textContent = `Choose ${isAlphabet ? 'letters' : 'sounds'} (${count} selected)`;
-    get('count').querySelector('option[value="all"]').textContent = isAlphabet
-      ? 'Whole alphabet / all selected letters' : 'All selected sounds';
+    get('count').labels[0].textContent = isAlphabet ? 'Letter families' : 'Sound families';
+    get('count').querySelector('option[value="all"]').textContent = count === activePool().length
+      ? (isAlphabet ? 'All 26 letters' : 'All sounds') : 'All selected';
     const messages = {
-      mixed: 'Match four letter forms (Fraktur and Handschrift) and one picture in each family.',
-      all: 'Match eight letter forms in all four fonts and one picture in each family.'
+      mixed: 'Each family has a picture and the same letter in uppercase and lowercase in both fonts.',
+      all: 'Each family has a picture and the same letter in uppercase and lowercase in all four fonts.'
     };
     get('help').textContent = isAlphabet
-      ? messages[get('font').value] || 'Match an uppercase letter, a lowercase letter, and a picture in each family.'
-      : 'Match each sound with its picture and the available letter forms in the selected fonts.';
+      ? messages[get('font').value] || 'Each family has an uppercase letter, a lowercase letter and a picture.'
+      : 'Match each sound with its picture and the different ways it appears in print.';
   }
 
   function clearResult() {
@@ -136,16 +137,11 @@
     ctx.restore();
   }
 
-  function header(ctx, title, answer = false) {
-    ctx.font = 'bold 23px Arial';
-    const available = (answer ? rightEdge : 408) - leftMargin;
-    const size = Math.min(23, 23 * available / ctx.measureText(title).width);
-    text(ctx, title, leftMargin, 52, size, true);
-    if (!answer) {
-      text(ctx, 'Name', 420, 48, 12);
-      line(ctx, 455, 50, rightEdge, 50);
-    }
-    line(ctx, leftMargin, 67, rightEdge, 67, '#d2d2d2');
+  function studentFields(ctx) {
+    text(ctx, 'Name', leftMargin, 55, 16, true);
+    line(ctx, leftMargin + 53, 57, rightEdge - 212, 57);
+    text(ctx, 'Datum', rightEdge - 188, 55, 16, true);
+    line(ctx, rightEdge - 130, 57, rightEdge, 57);
   }
 
   function paintCard(ctx, card, images, x, y, side) {
@@ -222,7 +218,7 @@
     const cutoutSide = side - 8;
     const cutoutPitch = cutoutSide + 12;
     const columns = allFonts ? Math.floor((contentWidth + 12) / cutoutPitch) : vertical ? count : familySize;
-    const cutoutTop = familyBottom + 30;
+    const cutoutTop = familyBottom + cutLineSpace;
     const cutoutCount = familySizes.reduce((total, size) => total + size - 1, 0);
     const cutoutRows = Math.ceil(cutoutCount / columns);
     const cutoutBottom = cutoutTop + (cutoutRows - 1) * cutoutPitch + cutoutSide;
@@ -231,21 +227,26 @@
     return {
       cardColumns, padding, columns, side, cardPitch, groups,
       familyBottom, cutoutTop, cutoutSide, cutoutPitch, cutoutColumnPitch, cutoutLeft,
-      familiesFit: familyBottom <= height - bottomMargin,
-      cutoutsOnPage: cutoutBottom <= height - bottomMargin,
+      familiesFit: familyBottom <= bottom - .5,
+      cutoutsOnPage: cutoutBottom <= bottom - .5,
     };
   }
 
-  function paintFamilies(ctx, families, images, layout, answer, title) {
+  function paintFamilies(ctx, families, images, layout, answer) {
     const {cardColumns, padding, side, cardPitch, groups} = layout;
-    header(ctx, answer ? title + ' - Lösungen' : title, answer);
+    if (answer) text(ctx, 'Lösungen', leftMargin, 55, 16, true);
+    else studentFields(ctx);
     families.forEach((family, row) => {
       const group = groups[row];
-      box(ctx, group.x, group.y, group.width, group.height, {color: '#656565', weight: 1.25, fill: '#f3f3f3'});
+      box(ctx, group.x, group.y, group.width, group.height, {
+        color: border, weight: 1, fill: '#f1f4f7'
+      });
       family.forEach((card, col) => {
         const x = group.x + padding + (col % cardColumns) * cardPitch;
         const y = group.y + padding + Math.floor(col / cardColumns) * cardPitch;
-        box(ctx, x, y, side, side, {fill: 'white', color: col === 0 || answer ? border : pasteBorder});
+        box(ctx, x, y, side, side, {
+          fill: 'white', color: col === 0 ? navy : pasteBorder, weight: col === 0 ? 1.8 : .8
+        });
         if (col === 0 || answer) paintCard(ctx, card, images, x, y, side);
       });
     });
@@ -253,41 +254,47 @@
 
   function cutLine(ctx, y) {
     ctx.save();
-    ctx.translate(leftMargin + 12, y);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.5;
+    ctx.translate(leftMargin + 19, y);
+    ctx.strokeStyle = navy;
     ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    // Two finger loops and crossing blades form a small printable scissors icon.
+    // Mirror the two halves around the cut line, with the pivot on the line.
+    for (const direction of [1, -1]) {
+      ctx.save();
+      ctx.scale(1, direction);
+      ctx.lineWidth = 1;
+      ctx.fillStyle = direction === 1 ? '#b2c0cc' : '#e4eaf0';
+      ctx.beginPath();
+      ctx.moveTo(-8, -6);
+      ctx.lineTo(22, 7);
+      ctx.quadraticCurveTo(20, 9, 15, 8);
+      ctx.lineTo(-8, -3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(-11.5, -7.5, 6, 4.5, .47, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = 'white';
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
-    ctx.arc(-6, -6, 4.5, 0, Math.PI * 2);
-    ctx.moveTo(-1.5, 6);
-    ctx.arc(-6, 6, 4.5, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-2, -3);
-    ctx.lineTo(13, 7);
-    ctx.lineTo(4, 1);
-    ctx.moveTo(-2, 3);
-    ctx.lineTo(13, -7);
-    ctx.lineTo(4, -1);
+    ctx.arc(0, 0, 1.9, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
     ctx.restore();
     ctx.save();
-    ctx.setLineDash([5, 3]);
-    line(ctx, leftMargin + 31, y, rightEdge, y, border);
+    ctx.setLineDash([7, 4]);
+    line(ctx, leftMargin + 36, y, rightEdge, y, border);
     ctx.restore();
   }
 
-  function paintCutouts(ctx, cards, images, layout, title) {
-    const {cutoutsOnPage, cutoutTop, familyBottom, columns, cutoutSide, cutoutPitch, cutoutColumnPitch, cutoutLeft} = layout;
-    if (cutoutsOnPage) {
-      cutLine(ctx, familyBottom + 15);
-    } else {
-      header(ctx, title + ' - Karten');
-      cutLine(ctx, 91);
-    }
-    const start = cutoutsOnPage ? cutoutTop : 110;
+  function paintCutouts(ctx, cards, images, layout) {
+    const {cutoutsOnPage, cutoutTop, columns, cutoutSide, cutoutPitch, cutoutColumnPitch, cutoutLeft} = layout;
+    if (!cutoutsOnPage) text(ctx, 'Karten', leftMargin, 49, 16, true);
+    const start = cutoutsOnPage ? cutoutTop : 99;
+    cutLine(ctx, start - cutLineSpace / 2);
     cards.forEach((card, index) => {
       const x = cutoutLeft + (index % columns) * cutoutColumnPitch;
       const y = start + Math.floor(index / columns) * cutoutPitch;
@@ -296,7 +303,7 @@
     });
   }
 
-  function addPage(pages, caption, paint, batchNumber, totalBatches, role = 'student') {
+  function addPage(pages, caption, paint, role = 'student') {
     const canvas = document.createElement('canvas');
     canvas.width = width * 3;
     canvas.height = height * 3;
@@ -305,9 +312,6 @@
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, width, height);
     paint(ctx);
-    if (totalBatches > 1) {
-      text(ctx, `Satz ${batchNumber} von ${totalBatches}`, leftMargin, height - 24, 10);
-    }
     pages.push(GermanPDF.canvasPage(canvas, width, height, role));
     const figure = document.createElement('figure');
     const label = document.createElement('figcaption');
@@ -372,17 +376,17 @@
         const suffix = batches.length > 1 ? ` ${index + 1}` : '';
         const caption = 'Worksheet' + suffix + (layout.cutoutsOnPage ? ' and cut-out cards' : '');
         addPage(pages, caption, ctx => {
-          paintFamilies(ctx, group, images, layout, false, title);
-          if (layout.cutoutsOnPage) paintCutouts(ctx, cutouts, images, layout, title);
-        }, index + 1, batches.length);
+          paintFamilies(ctx, group, images, layout, false);
+          if (layout.cutoutsOnPage) paintCutouts(ctx, cutouts, images, layout);
+        });
         if (!layout.cutoutsOnPage) addPage(pages, 'Cut-out cards' + suffix,
-          ctx => paintCutouts(ctx, cutouts, images, layout, title), index + 1, batches.length);
+          ctx => paintCutouts(ctx, cutouts, images, layout));
         if (batches.length > 1) await new Promise(resolve => setTimeout(resolve, 0));
       }
       if (answer) {
         for (const [index, {group, layout}] of batches.entries()) {
           const suffix = batches.length > 1 ? ` ${index + 1}` : '';
-          addPage(pages, 'Answer key' + suffix, ctx => paintFamilies(ctx, group, images, layout, true, title), index + 1, batches.length, 'answer');
+          addPage(pages, 'Answer key' + suffix, ctx => paintFamilies(ctx, group, images, layout, true), 'answer');
         }
       }
       pdf = GermanPDF.fromPages(pages);

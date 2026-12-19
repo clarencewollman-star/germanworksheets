@@ -15,10 +15,10 @@
  const ns = 'http://www.w3.org/2000/svg';
  const width = 612;
  const height = 792;
- const left = 48;
- const right = width - left;
+ const area = GermanPDF.worksheetArea(width, height);
+ const {left, right} = area;
  const top = 122;
- const bottom = height - 50;
+ const bottom = area.bottom - 26;
  const columnGap = 24;
  const columnWidth = (right - left - columnGap) / 2;
  const numberWidth = 25;
@@ -49,7 +49,7 @@
  }
 
  function wrapText(passage, maxWidth) {
-  const fits = text => measure.measureText(text).width <= maxWidth;
+  const fits = text => GermanPDF.textBox(measure, text).width <= maxWidth;
   const lines = [];
   for (const paragraph of passage.split('\n')) {
    let line = '';
@@ -90,7 +90,7 @@
 
  function printPageNumbers(pages) {
   if (pages.length < 2) return;
-  pages.forEach((page, index) => printText(page.firstChild, (index + 1) + ' / ' + pages.length, right, height - 29, 9, {'text-anchor': 'end'}));
+  pages.forEach((page, index) => printText(page.firstChild, (index + 1) + ' / ' + pages.length, right, area.bottom - 3, 9, {'text-anchor': 'end'}));
  }
 
  function inColumns(count, y, spacing, drawRow) {
@@ -103,12 +103,13 @@
  }
 
  function printWord(sheet, text, x, y, style) {
-  printText(sheet, text, x, y, style.size, {'font-family': style.family, 'font-kerning': 'none'});
+  const inset = GermanPDF.textBox(measure, text).inset;
+  printText(sheet, text, x + inset, y, style.size, {'font-family': style.family, 'font-kerning': 'none'});
  }
 
  function printWordToFit(sheet, word, x, y, style, maxWidth) {
   const text = style.encode(word);
-  const fit = Math.min(1, maxWidth / measure.measureText(text).width);
+  const fit = Math.min(1, maxWidth / GermanPDF.textBox(measure, text).width);
   printWord(sheet, text, x, y, {...style, size: style.size * fit});
  }
 

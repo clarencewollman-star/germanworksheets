@@ -42,30 +42,32 @@ function build(lines,verse=0){
  }
  return {entries:[],remaining:lines.map((line,id)=>({line,id}))};
 }
-function canvasPage(){const cv=document.createElement('canvas');cv.width=pageWidth*3;cv.height=pageHeight*3;const c=cv.getContext('2d');c.scale(3,3);c.fillStyle='white';c.fillRect(0,0,pageWidth,pageHeight);c.fillStyle='#202822';drawPuzzleName(c,pageWidth);return {cv,c}}
+function canvasPage(){const cv=document.createElement('canvas');cv.width=pageWidth*3;cv.height=pageHeight*3;const c=cv.getContext('2d');c.scale(3,3);c.fillStyle='white';c.fillRect(0,0,pageWidth,pageHeight);c.fillStyle='#202822';drawPuzzleName(c,pageWidth,pageHeight);return {cv,c}}
 function wrapped(c,text,width){const lines=[];let line='';for(const w of text.split(/\s+/)){if(line&&c.measureText(line+' '+w).width>width){lines.push(line);line=w}else line+=(line?' ':'')+w}if(line)lines.push(line);return lines}
 function drawSongTitle(c,title,verse,subtitle,fraktur){
- const titleWidth=pageWidth-2*puzzleMargins.side-178;
+ const area=puzzleArea(pageWidth,pageHeight),titleWidth=area.width-178;
  const titleFont=fraktur?((clueFont.value==='Handschrift'?'28px ':'20px ')+puzzleFontFamily()):'bold 20px Arial';
- c.font=titleFont;const lines=wrapped(c,fraktur?puzzleFontText(title):title,titleWidth);let y=puzzleMargins.titleBaseline,lastWidth=0;
- for(let i=0;i<lines.length;i++){c.font=titleFont;lastWidth=Math.min(titleWidth,c.measureText(lines[i]).width);c.fillText(lines[i],puzzleMargins.side,y,titleWidth);if(i<lines.length-1)y+=(clueFont.value==='Handschrift'?32:25)}
+ c.font=titleFont;const lines=wrapped(c,fraktur?puzzleFontText(title):title,titleWidth);let y=area.titleBaseline,lastWidth=0;
+ for(let i=0;i<lines.length;i++){c.font=titleFont;const box=GermanPDF.textBox(c,lines[i]);lastWidth=Math.min(titleWidth,box.width);c.fillText(lines[i],area.left+box.inset,y,titleWidth-box.inset);if(i<lines.length-1)y+=(clueFont.value==='Handschrift'?32:25)}
  const suffix=' · '+(typeof verse==='string'?'Verses ':'Verse ')+verse;c.font='bold 20px Arial';
- if(lastWidth+c.measureText(suffix).width<=titleWidth)c.fillText(suffix,puzzleMargins.side+lastWidth,y);
- else{y+=(clueFont.value==='Handschrift'?32:25);c.fillText(suffix.trim().replace(/^· /,''),puzzleMargins.side,y,titleWidth)}
- y+=(clueFont.value==='Handschrift'?32:25);c.font='11px Arial';c.fillText(subtitle,puzzleMargins.side,y,titleWidth);return y+24;
+ if(lastWidth+c.measureText(suffix).width<=titleWidth)c.fillText(suffix,area.left+lastWidth,y);
+ else{y+=(clueFont.value==='Handschrift'?32:25);c.fillText(suffix.trim().replace(/^· /,''),area.left,y,titleWidth)}
+ y+=(clueFont.value==='Handschrift'?32:25);c.font='11px Arial';c.fillText(subtitle,area.left,y,titleWidth);return y+24;
 }
 function renderPuzzle(entries,answer,verse=1,title='Song'){
+ const area=puzzleArea(pageWidth,pageHeight);
+
  const fraktur=(clueFont.value==='fraktur'||clueFont.value==='Handschrift'),clueStyle=fraktur?((clueFont.value==='Handschrift'?'22px ':'14px ')+puzzleFontFamily()):'12px Arial';let {cv,c}=canvasPage();const result=[cv];
  const top=drawSongTitle(c,title,verse,answer?'Answer key':(clueMode.value==='words'?'Find the words in the list: across, down or diagonally.':'Fill in the missing words, then find them: across, down or diagonally.'),fraktur);
- const grid=entries.grid,size=grid.length,cell=puzzleCellSize(size,size,top,pageWidth,pageHeight,puzzleSize.value),left=(pageWidth-size*cell)/2;
+ const grid=entries.grid,size=grid.length,cell=puzzleCellSize(size,size,top,pageWidth,pageHeight,puzzleSize.value),left=area.centerX-size*cell/2;
  if(answer){c.strokeStyle='#b5d6be';c.lineWidth=cell*.78;c.lineCap='round';for(const e of entries){c.beginPath();c.moveTo(left+(e.x+.5)*cell,top+(e.y+.5)*cell);c.lineTo(left+(e.x+e.dx*(e.word.length-1)+.5)*cell,top+(e.y+e.dy*(e.word.length-1)+.5)*cell);c.stroke()}}
  c.fillStyle='#202822';c.textAlign='center';c.font=Math.max(7,cell*(clueFont.value==='Handschrift'?1:.62))+(fraktur?('px '+puzzleFontFamily()):'px Arial');for(let y=0;y<size;y++)for(let x=0;x<size;x++)c.fillText(gridCase.value==='lower'?grid[y][x].toLocaleLowerCase('de-DE'):grid[y][x],left+(x+.5)*cell,top+(y+.72)*cell);c.textAlign='left';
  let y=top+size*cell+28;c.font=clueStyle;
- const clues=entries.map(e=>{const text=(answer||clueMode.value==='words')?e.raw:e.line.slice(0,e.index)+puzzleAnswerBlank(e.raw)+e.line.slice(e.index+e.raw.length);return wrapped(c,e.number+'. '+(fraktur?puzzleFontText(text):text),((pageWidth-2*puzzleMargins.side-24)/2))});
+ const clues=entries.map(e=>{const text=(answer||clueMode.value==='words')?e.raw:e.line.slice(0,e.index)+puzzleAnswerBlank(e.raw)+e.line.slice(e.index+e.raw.length);return wrapped(c,e.number+'. '+(fraktur?puzzleFontText(text):text),area.columnWidth)});
  const mid=Math.ceil(clues.length/2),groups=[clues.slice(0,mid),clues.slice(mid)],positions=[{item:0,line:0},{item:0,line:0}];let columnTop=y;const lineHeight=clueFont.value==='Handschrift'?26:17;
  while(positions.some((p,i)=>p.item<groups[i].length)){
-  for(let col=0;col<2;col++){const pos=positions[col],items=groups[col],x=col?(pageWidth/2+12):puzzleMargins.side;let cursor=columnTop;c.font=clueStyle;
-   while(pos.item<items.length){const lines=items[pos.item],space=Math.floor(((pageHeight-puzzleMargins.bottom)-cursor)/lineHeight)+1,remaining=lines.length-pos.line;if(space<=0)break;if(!pos.line&&remaining>space&&remaining*lineHeight<(pageHeight-242))break;const count=Math.min(space,remaining);for(let k=0;k<count;k++){drawPuzzleClue(c,lines[pos.line++],x,cursor,((pageWidth-2*puzzleMargins.side-24)/2));cursor+=lineHeight}if(pos.line<lines.length)break;pos.item++;pos.line=0;cursor+=8}
+  for(let col=0;col<2;col++){const pos=positions[col],items=groups[col],x=col?area.centerX+12:area.left;let cursor=columnTop;c.font=clueStyle;
+   while(pos.item<items.length){const lines=items[pos.item],space=Math.floor((area.clueBottom-cursor)/lineHeight)+1,remaining=lines.length-pos.line;if(space<=0)break;if(!pos.line&&remaining>space&&remaining*lineHeight<(pageHeight-242))break;const count=Math.min(space,remaining);for(let k=0;k<count;k++){drawPuzzleClue(c,lines[pos.line++],x,cursor,area.columnWidth);cursor+=lineHeight}if(pos.line<lines.length)break;pos.item++;pos.line=0;cursor+=8}
   }
   if(positions.some((p,i)=>p.item<groups[i].length)){({cv,c}=canvasPage());result.push(cv);columnTop=drawSongTitle(c,title,verse,answer?'Answers · continued':clueMode.value==='words'?'Words · continued':'Song lines · continued',fraktur)}
  }

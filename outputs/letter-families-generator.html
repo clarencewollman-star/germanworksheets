@@ -3,36 +3,58 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex,nofollow">
   <title>Buchstabenfamilien · German Worksheets</title>
   <script src="assets/generated/theme.83c90c9eba70.js"></script>
   <link rel="stylesheet" href="assets/generated/adminlte.min.f96a340f2a46.css">
   <link rel="stylesheet" href="assets/generated/app-theme.b8f4db5b474e.css">
   <link rel="stylesheet" href="assets/generated/fonts.66af5ca7de04.css">
   <style>
-    .family-settings { display: grid; gap: 18px; }
-    .family-settings .actions { align-items: flex-end; }
-    .family-settings label { margin: 0; }
-    .family-settings .form-select { max-width: 100%; }
+    .family-heading { position: relative; padding: 0 178px 18px 0; }
+    .family-heading .family-example { position: absolute; width: 148px; right: 10px; top: 25px; }
+    .family-heading h1 { font: bold clamp(28px, 4.5vw, 38px)/1.15 var(--book-title); margin: 6px 0; letter-spacing: -.8px; }
+    .family-heading p { margin: 0; }
+    .family-settings { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); }
+    .family-fields { display: grid; gap: 14px; grid-template-columns: 1.1fr 1fr .9fr; }
+    .family-fields > div { min-width: 0; }
+    .family-settings details { border-block: 1px solid var(--hairline); }
+    .family-settings summary { color: var(--gw-link); }
+    .family-settings .actions { align-items: center; gap: 10px; }
+    .family-settings label:has(input) { display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; }
+    .family-settings input[type=checkbox] { margin: 0; }
     .family-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
     .family-choices[hidden] { display: none; }
-    .family-choices label { display: flex; align-items: center; gap: 7px; padding: 6px 10px;
-      border: 1px solid var(--bs-border-color); border-radius: 6px; cursor: pointer; }
-    .family-choices input[type="checkbox"] { margin: 0; }
-    #family-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; }
-    #family-preview figure { margin: 0; min-width: 0; }
-    #family-preview canvas { display: block; width: 100%; height: auto; border: 1px solid #b8c6bf; margin-top: 6px; }
+    .family-choices label { padding: 9px 12px; border: 1px solid var(--gw-border); border-radius: 6px; }
+    .family-choices label:has(:checked) { background: var(--sky); }
+    #family-help, #family-status { font-size: .92rem; }
+    #family-status:empty { display: none; }
+    #family-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 22px;
+      background: var(--desk); border: 1px solid var(--gw-border); border-radius: 14px; padding: clamp(12px,2.5vw,24px); }
+    #family-preview figure { margin: 0 auto; min-width: 0; width: min(100%, 612px); }
+    #family-preview figcaption { font: bold 18px/1.3 var(--book-title); }
+    #family-preview canvas { display: block; width: 100%; height: auto; box-shadow: 0 2px 8px #17253520; margin-top: 10px; }
     #family-preview[hidden] { display: none; }
+    @media (max-width: 780px) {
+      .family-fields { grid-template-columns: minmax(0,1fr); gap: 10px; }
+      .family-settings .btn { padding-inline: 10px; }
+    }
+    @media (max-width: 560px) {
+      .family-heading { padding-right: 0; }
+      .family-heading .family-example { width: 24%; top: auto; right: 4px; bottom: 26px; }
+      .family-heading p { font-size: .95rem; width: 72%; }
+    }
   </style>
-<link rel="stylesheet" href="assets/generated/schoolbook.4e075d329b92.css">
+<link rel="stylesheet" href="assets/generated/schoolbook.5a9bc11f9ce9.css">
 </head>
 <body>
 <main>
-  <div class="mb-2"><a href="test.html">← Test pages</a></div>
-  <h1>Buchstabenfamilien</h1>
+  <header class="family-heading">
+    <h1 lang="de">Buchstaben<wbr>familien</h1>
+    <p>Cut out the cards and paste them in the matching family.</p>
+    <div class="family-example" aria-hidden="true"><span>B</span><span id="family-script"></span><img alt="" src="assets/alphabet-reader/b.png"></div>
+  </header>
   <form class="panel" id="family-form">
     <fieldset id="family-settings" class="family-settings">
-      <div class="actions">
+      <div class="family-fields">
         <div>
           <label for="family-kind">Card set</label>
           <select id="family-kind">
@@ -59,20 +81,20 @@
             <option value="4">4</option>
             <option value="5" selected>5</option>
             <option value="6">6</option>
-            <option value="all">Whole alphabet / all selected letters</option>
+            <option value="all">All 26 letters</option>
           </select>
         </div>
       </div>
+      <p id="family-help" class="mb-0"></p>
       <details>
         <summary id="family-summary">Choose letters</summary>
-        <div class="actions mt-3">
+        <div class="actions">
           <button type="button" id="family-all">Select all</button>
           <button type="button" id="family-none">Clear selection</button>
         </div>
         <div id="family-letters" class="family-choices"></div>
         <div id="family-sounds" class="family-choices" hidden></div>
       </details>
-      <p id="family-help" class="mb-0">Match the uppercase and lowercase forms in both fonts with the picture.</p>
       <div><label><input type="checkbox" id="family-key"> Include answer key</label></div>
       <div class="actions">
         <button class="primary" id="family-create" type="submit">Create worksheet</button>
@@ -87,11 +109,11 @@
 <script src="assets/generated/font-conversion.bacadfe03c10.js"></script>
 <script src="assets/generated/reader-cards.63420fdb78d1.js"></script>
 <script src="assets/generated/reader-pictures.1cf63a4e93d6.js"></script>
-<script src="assets/generated/pdf.57e8b54e4c94.js"></script>
-<script src="assets/generated/letter-families.d5d1dd98868f.js"></script>
+<script src="assets/generated/pdf.8c7c9d687e93.js"></script>
+<script src="assets/generated/letter-families.0fd08e6d7d3a.js"></script>
 <script src="assets/generated/settings.7bfc751534d0.js"></script>
-<script src="assets/generated/analytics.80c3cd888504.js"></script><script src="assets/generated/app-shell.9b64100fbe94.js"></script>
+<script src="assets/generated/analytics.80c3cd888504.js"></script><script src="assets/generated/app-shell.c8538d96536c.js"></script>
 <script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script>
-<script src="assets/generated/version.d83ed1efd554.js"></script>
+<script src="assets/generated/version.fcc4ec7ad847.js"></script>
 </body>
 </html>

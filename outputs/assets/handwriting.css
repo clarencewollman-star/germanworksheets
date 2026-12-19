@@ -4,6 +4,20 @@
 #alphabet-checklist{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:6px}
 #alphabet-checklist label{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;margin:0;padding:4px;border:1px solid var(--gw-border,#d5ddd7);border-radius:6px;cursor:pointer}
 #alphabet-checklist input{margin:0}
+#booklet-options{margin-top:16px}
+#booklet-size,#booklet-print{font-size:14px;line-height:1.5;margin:6px 0 12px}
+#booklet-print{border-left:3px solid var(--gw-primary);padding-left:12px}
+.booklet-checks{display:flex;gap:8px 20px;flex-wrap:wrap}
+.booklet-checks label{cursor:pointer;margin:0}
+#booklet-details label{margin-top:12px}
+@media screen{
+ #booklet-sheets{display:none}
+ .page.blank{position:relative}
+ .page.blank::after{content:"Blank page";position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:#67717b}
+}
+@media print{
+ #pages.folded,body.gw-ui .live-region{display:none!important}
+}
 
 .practice-modes,.letter-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .letter-tools{justify-content:space-between;margin:0 0 8px;font-size:14px;color:var(--gw-muted)}

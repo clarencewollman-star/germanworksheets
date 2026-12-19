@@ -41,6 +41,14 @@
   .schoolbook .app-main:has(>#setup),
   .schoolbook:is([data-generator=wordsearch],[data-generator=crossword]) .app-main {--content-width:66rem}
   .schoolbook .app-main>.card>:is(.bingo-settings,.family-settings) {padding:0;border:0;margin:0;min-width:0}
+  .family-example {display:flex;align-items:center;container-type:inline-size;isolation:isolate}
+  .family-example>* {
+    display:grid;place-items:center;width:36%;aspect-ratio:1;background:#fffefa;
+    border:1px dashed #927f60;box-shadow:0 2px 3px #46331d20;
+    color:#284969;font:29cqw/1 Fraktur;transform:rotate(-9deg) translateY(-8%);
+  }
+  .family-example span+span {font-family:Handschrift;color:#a74335;transform:rotate(4deg) translateY(14%);z-index:1;margin-inline:-4%}
+  .family-example img {height:36cqw;object-fit:contain;padding:2%;transform:rotate(9deg) translateY(-9%)}
   .schoolbook .app-main>.card>fieldset+.gw-more {margin-top:0;border-top:0}
   .schoolbook .app-main>.card .bingo-row label {min-width:0;max-width:100%}
   .schoolbook #bingo-range label {width:min(8em,calc(50% - 8px))}
@@ -142,8 +150,7 @@
   .book-desk {padding:clamp(12px,2vw,26px);border:1px solid var(--gw-border);border-radius:14px;background:var(--desk)}
   .book-desk:has(#pages:empty) {display:none}
   .book-preview .page {display:none;margin:0 auto;box-shadow:0 2px 8px #17253520}
-  .book-preview .page.shown {display:block;width:clamp(280px,calc((100dvh - 210px) * 1.294),100%);max-width:100%}
-  .book-preview .portrait .page.shown {width:clamp(280px,calc((100dvh - 210px) * .773),100%)}
+  .book-preview .page.shown {display:block;width:clamp(280px,calc((100dvh - 210px) * var(--sheet-ratio,1.294)),100%);max-width:100%}
   .book-preview .page svg {display:block;width:100%;height:auto}
   .book-preview #status {margin:12px 0;text-align:center}
   .book-writing .gw-preview-actions {display:none}

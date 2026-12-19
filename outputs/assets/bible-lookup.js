@@ -23,8 +23,8 @@
  const bodySize = 18;
  const width = 612;
  const height = 792;
- const left = 48;
- const right = width - left;
+ const area = GermanPDF.worksheetArea(width, height);
+ const {left, right} = area;
  const textX = left + 28;
  const contentWidth = right - textX;
  const spacing = 25;
@@ -196,7 +196,7 @@
  function renderSheets() {
   const pages = [];
   const top = 134;
-  const bottom = 738;
+  const bottom = area.bottom - 34;
   let pageRows = [];
   let usedHeight = 0;
   for (const [index, question] of questions.entries()) {
@@ -221,8 +221,8 @@
    sheet.setAttribute('aria-label', 'Worksheet page ' + (pageIndex + 1));
    page.append(sheet);
    draw(sheet, 'rect', {width, height, fill: '#fff'});
-   label(sheet, 'Name', right - 164, 41, 13);
-   rule(sheet, right - 130, right, 43, '#526359', .65);
+   label(sheet, 'Name', right - 164, area.top + 14, 13);
+   rule(sheet, right - 130, right, area.top + 16, '#526359', .65);
    label(sheet, 'Bibelstellen nachschlagen', left, 77, 31);
    label(sheet, 'Schlage jede Bibelstelle nach. Ergänze die fehlenden Wörter.', left, 104, 16);
    rule(sheet, left, right, 120, '#75847c', .7);
@@ -241,9 +241,9 @@
     y += row.rowHeight + padding;
     if (position < rows.length - 1) rule(sheet, left, right, y - 4, '#bac5bf', .55);
    }
-   rule(sheet, left, right, 748, '#75847c', .65);
-   label(sheet, 'Lutherbibel 1912', left, 765, 12);
-   label(sheet, (pageIndex + 1) + ' / ' + pages.length, right, 765, 12, {'text-anchor': 'end'});
+   rule(sheet, left, right, area.bottom - 22, '#75847c', .65);
+   label(sheet, 'Lutherbibel 1912', left, area.bottom - 5, 12);
+   label(sheet, (pageIndex + 1) + ' / ' + pages.length, right, area.bottom - 5, 12, {'text-anchor': 'end'});
    return page;
   }));
  }

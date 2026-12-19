@@ -172,8 +172,9 @@ async function scheduleLayout(){
  if(revision!==layoutRevision)return;
  pageWidth=landscape?792:612;
  pageHeight=landscape?612:792;
- const margin=48,gap=24,width=(pageWidth-2*margin-gap*(columns-1))/columns;
- const lineHeight=size*1.5, capacity=Math.floor((pageHeight-2*margin)/lineHeight);
+ const area=GermanPDF.worksheetArea(pageWidth,pageHeight);
+ const gap=24,width=(area.width-gap*(columns-1))/columns;
+ const lineHeight=size*1.5, capacity=Math.floor((area.height-18)/lineHeight);
  const ctx=document.createElement('canvas').getContext('2d');
  ctx.fontKerning='none';
  const ns='http://www.w3.org/2000/svg';
@@ -194,11 +195,11 @@ async function scheduleLayout(){
   const lines=[];let current='';
   for(const word of line.trim().split(/\s+/)){
    const joined=current?current+' '+word:word;
-   if(ctx.measureText(joined).width<=width){current=joined;continue}
+   if(GermanPDF.textBox(ctx,joined).width<=width){current=joined;continue}
    if(current)lines.push(current);
    current='';
    for(const ch of word){
-    if(current && ctx.measureText(current+ch).width>width){lines.push(current);current=''}
+    if(current && GermanPDF.textBox(ctx,current+ch).width>width){lines.push(current);current=''}
     current+=ch;
    }
   }
@@ -214,10 +215,11 @@ async function scheduleLayout(){
   for(const {text:line,family} of lines){
    if(row>=capacity)advance();
    ctx.font=size+'px '+family;
-   const x=margin+column*(width+gap),y=margin+row*lineHeight+size;
+   const inset=GermanPDF.textBox(ctx,line).inset;
+   const x=area.left+column*(width+gap)+inset,y=area.top+row*lineHeight+size;
    const runs=redVowels?vowelRuns(line,family):[{text:line,red:false}];
    const metrics=ctx.measureText(line);
-   slide.push({x,y,width,family,size,runs,ascent:metrics.fontBoundingBoxAscent??size,height:lineHeight});
+   slide.push({x,y,width:width-inset,family,size,runs,ascent:metrics.fontBoundingBoxAscent??size,height:lineHeight});
    const node=document.createElementNS(ns,'text');
    for(const [key,value] of Object.entries({x,y,'font-size':size,'font-family':family,'font-kerning':'none',fill:'black'}))node.setAttribute(key,value);
    if(redVowels){
@@ -238,8 +240,8 @@ async function scheduleLayout(){
  if(pages.length>1){
   pages.forEach((page,index)=>{
    const footer=document.createElementNS(ns,'text');
-   footer.setAttribute('x',pageWidth-margin);
-   footer.setAttribute('y',pageHeight-margin/2);
+   footer.setAttribute('x',area.right);
+   footer.setAttribute('y',area.bottom-3);
    footer.setAttribute('text-anchor','end');
    footer.setAttribute('font-family','Arial');
    footer.setAttribute('font-size','10');
@@ -248,7 +250,7 @@ async function scheduleLayout(){
    page.appendChild(footer);
    ctx.font='10px Arial';
    slides[index].push({
-    x:pageWidth-2*margin,y:pageHeight-margin/2,width:margin,
+    x:area.right-48,y:area.bottom-3,width:48,
     family:'Arial',size:10,ascent:ctx.measureText(footer.textContent).fontBoundingBoxAscent??10,height:15,
     align:'right',color:'444444',runs:[{text:footer.textContent,red:false}]
    });

@@ -12,7 +12,7 @@
   if(embedded){document.body.classList.add('gw-embedded');return}
   const groups=[
     {name:'Writing',items:[['handwriting-worksheet-generator.html','Handwriting from Text','pen'],['alphabet-handwriting.html','Alphabet Handwriting','letters']]},
-    {name:'Reading & Vocabulary',items:[['flashcard-generator.html','Flashcards','cards'],['reading-practice-generator.html','Sound Blending','sound'],['letter-find.html','Letter Recognition','letter']]},
+    {name:'Reading & Vocabulary',items:[['flashcard-generator.html','Flashcards','cards'],['reading-practice-generator.html','Sound Blending','sound'],['letter-find.html','Letter Recognition','letter'],['letter-families-generator.html','Buchstabenfamilien','scissors']]},
     {name:'Bible',items:[['bibel.html','Luther Bible 1912','book'],['bible-lookup-generator.html','Bible Lookup','lookup']]},
     {name:'Puzzles',items:[['crossword-generator.html','Crossword','crossword'],['wordsearch-generator.html','Word Search','search'],['bingo-generator.html','Bingo','grid']]},
     {name:'Packets',items:[['packet-builder.html','Packet Builder','stack']]},
@@ -25,6 +25,7 @@
     cards:'M3 8H18V20H3Z M6 5H21V17 M7 12H14 M7 16H11',
     sound:'M3 10V14 M7.5 6V18 M12 3V21 M16.5 7V17 M21 10V14',
     letter:'M4 6V3H8 M16 3H20V6 M4 18V21H8 M16 21H20V18 M8 17 12 7 16 17 M10 14H14',
+    scissors:'M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M8 8l13 12 M8 16 21 4',
     book:'M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20',
     lookup:'M10 20H4V3H18V8 M8 7H14 M18 15A4 4 0 1 0 10 15A4 4 0 1 0 18 15 M17 18 21 22',
     crossword:'M9 3H15V9H21V15H15V21H9V15H3V9H9Z M9 9H15V15H9Z',

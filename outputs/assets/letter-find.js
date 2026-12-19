@@ -67,21 +67,23 @@
     ctx.restore();
   }
   const blockHeight = 110;
+  const area = GermanPDF.worksheetArea(612,792);
+  const left = area.left + .5, right = area.right - .5;
   function drawRow(ctx,row,top,circled) {
     if (row.targets.length > 1) {
       row.targets.forEach((ch,i)=>{
         const y = top + (i+.5)*blockHeight*(row.choices.length/16)/row.targets.length;
         if(row.activity==='color'){
-          glyph(ctx,ch,row.font,73,y,27,colors[i]);
+          glyph(ctx,ch,row.font,left+25,y,27,colors[i]);
           ctx.fillStyle=colors[i];ctx.font='11px Arial';ctx.textAlign='left';
-          ctx.fillText(colorNames[i],92,y+4);
+          ctx.fillText(colorNames[i],left+44,y+4);
         }else{
-          glyph(ctx,ch,row.font,85,y,31);
-          drawMark(ctx,85,y,i);
+          glyph(ctx,ch,row.font,left+37,y,31);
+          drawMark(ctx,left+37,y,i);
         }
       });
     } else {
-    const lensX = 84;
+    const lensX = left + 36;
     const lensY = top + 49;
     ctx.save();
     ctx.strokeStyle = '#405449';
@@ -100,7 +102,7 @@
     }
     const columns=8;
     row.choices.forEach(({ch,font,match,mark},i)=>{
-      const x=120+(i%columns+.5)*444/columns;
+      const x=left+72+(i%columns+.5)*(right-left-72)/columns;
       const y=top+26+Math.floor(i/16)*blockHeight+Math.floor((i%16)/columns)*51;
       const colored = circled && match && row.activity==='color';
       glyph(ctx,ch,font,x,y,31,colored ? colors[mark] : '#17251d');
@@ -149,7 +151,7 @@
   }
   function drawSequence(c,set,top,key) {
     [...set.sequence].forEach((ch,i)=>{
-      const x=100+i*103;
+      const x=left+(i+.5)*(right-left)/set.sequence.length;
       if(!set.gaps.includes(i) || key) glyph(c,ch,set.font,x,top+47,34);
       if(set.gaps.includes(i))c.fillRect(x-28,top+70,56,1);
     });
@@ -159,7 +161,7 @@
     canvas.width=612*scale;canvas.height=792*scale;
     const c=canvas.getContext('2d');c.scale(scale,scale);
     c.fillStyle='white';c.fillRect(0,0,612,792);
-    const left = 48, right = 564, top = 76;
+    const top = 76;
     c.save();
     c.strokeStyle = '#67766d';
     c.lineWidth = 0.8;
@@ -178,7 +180,7 @@
     c.stroke();
     c.restore();
     c.fillStyle='#17251d';c.strokeStyle='#28352d';
-    c.font='12px Arial';c.fillText('Name',400,66);c.fillRect(439,66,125,.7);
+    c.font='12px Arial';c.fillText('Name',right-164,66);c.fillRect(right-125,66,125,.7);
     model.rows.forEach((r,i)=>{
       const y=top+Math.floor(i/columns)*setHeight;
       if(model.activity==='connect') drawConnections(c,r,left+(i%columns)*cellWidth,y,cellWidth,setHeight,key);
@@ -186,7 +188,7 @@
       else drawRow(c,r,y,key);
     });
     c.textAlign='right';c.fillStyle='#465449';c.font='10px Arial';
-    c.fillText((key?'Lösung · ':'')+'Seite '+(index+1),564,749);
+    c.fillText((key?'Lösung · ':'')+'Seite '+(index+1),right,749);
     return canvas;
   }
   let models=[];

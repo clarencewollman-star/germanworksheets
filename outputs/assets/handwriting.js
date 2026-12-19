@@ -51,9 +51,39 @@ const originalPassageEncoders={Hand:convert,Handschrift:convertHandschrift,Frakt
 function includesOriginalPassage(){return worksheetType?.value==='missing'&&includeOriginal.checked}
 function originalPassageFont(){return originalFont.value==='worksheet'?handFont.value:originalFont.value}
 const orientation=document.getElementById('orientation');
+const printLayout=document.getElementById('print-layout');
+const bookletPaper=document.getElementById('booklet-paper');
+const bookletCover=document.getElementById('booklet-cover');
+const bookletNumbers=document.getElementById('booklet-numbers');
+const bookletTitle=document.getElementById('booklet-title');
+const bookletName=document.getElementById('booklet-name');
+const packetView=new URLSearchParams(location.search).get('packet')==='1';
+function foldedBooklet(){return !packetView&&printLayout?.value==='booklet'}
+if(printLayout){
+ document.getElementById('print-layout-option').hidden=packetView;
+ for(const field of [printLayout,bookletPaper,bookletCover,bookletNumbers])field.addEventListener('change',render);
+ for(const field of [bookletTitle,bookletName])field.addEventListener('input',render);
+}
 try{const savedLayout=localStorage.getItem('handwriting-page-layout');if(['portrait','landscape'].includes(savedLayout))orientation.value=savedLayout}catch{}
-function pageDimensions(){return orientation.value==='portrait'?{w:612,h:792}:{w:792,h:612}}
-function applyPageLayout(){const {w,h}=pageDimensions();document.getElementById('page-layout').textContent='@page{size:letter '+orientation.value+';margin:0}@media print{.page,.page svg{width:'+w/72+'in;height:'+h/72+'in}}';}
+function pageDimensions(){
+ if(foldedBooklet())return bookletPaper.value==='letter'?{w:396,h:612}:{w:612,h:792};
+ return orientation.value==='portrait'?{w:612,h:792}:{w:792,h:612};
+}
+function applyPageLayout(){
+ const {w,h}=pageDimensions(),folded=foldedBooklet();
+ if(printLayout){
+  orientation.parentElement.hidden=folded;
+  document.getElementById('booklet-options').hidden=!folded;
+  document.getElementById('booklet-print').hidden=!folded;
+  document.getElementById('booklet-details').hidden=!bookletCover.checked;
+  document.getElementById('booklet-size').textContent='Folded size · '+(w===396?'5½ × 8½':'8½ × 11')+' in';
+  document.getElementById('booklet-stock').textContent=bookletPaper.value==='letter'?'Letter':'Tabloid';
+ }
+ pages.classList.toggle('folded',folded);
+ const sheetWidth=folded?2*w:w;
+ const dimensions=sheetWidth/72+'in '+h/72+'in';
+ document.getElementById('page-layout').textContent='@page{size:'+dimensions+';margin:0}@media print{.page,.page svg{width:'+sheetWidth/72+'in;height:'+h/72+'in}}';
+}
 orientation.addEventListener('change',()=>{try{localStorage.setItem('handwriting-page-layout',orientation.value)}catch{}render()});
 const traceShade=document.getElementById('trace-shade');
 try{const savedShade=localStorage.getItem('handwriting-trace-shade');if(['#dedede','#b8b8b8','#909090','#606060','#202020'].includes(savedShade))traceShade.value=savedShade}catch{}
@@ -99,8 +129,22 @@ for(const key of Object.keys(presets)){
 const widths={"\u0000": 0, "\r": 500, " ": 504, "!": 507, "\"": 591, "#": 154, "$": 200, "%": 838, "&": 733, "'": 292, "(": 723, ")": 557, "*": 605, "+": 421, ",": 374, "-": 524, ".": 220, "/": 731, "0": 510, "1": 436, "2": 519, "3": 485, "4": 548, "5": 519, "6": 494, "7": 476, "8": 529, "9": 488, ":": 312, ";": 397, "<": 939, "=": 1059, ">": 688, "?": 658, "@": 685, "A": 836, "B": 796, "C": 734, "D": 746, "E": 615, "F": 630, "G": 692, "H": 338, "I": 662, "J": 672, "K": 771, "L": 711, "M": 1305, "N": 910, "O": 550, "P": 701, "Q": 722, "R": 910, "S": 597, "T": 656, "U": 966, "V": 991, "W": 1359, "X": 819, "Y": 1030, "Z": 591, "[": 647, "\\": 788, "]": 598, "^": 750, "_": 863, "`": 488, "a": 572, "b": 477, "c": 291, "d": 439, "e": 465, "f": 341, "g": 603, "h": 332, "i": 296, "j": 301, "k": 550, "l": 392, "m": 764, "n": 526, "o": 445, "p": 493, "q": 573, "r": 520, "s": 408, "t": 487, "u": 526, "v": 653, "w": 833, "x": 515, "y": 655, "z": 483, "{": 691, "|": 630, "}": 833, "~": 836, "\u00a0": 630, "\u00a4": 770, "\u00a7": 637, "\u00a9": 850, "\u00aa": 783, "\u00ab": 796, "\u00ae": 808, "\u00b0": 1083, "\u00b2": 591, "\u00b4": 796, "\u00b5": 983, "\u00b6": 883, "\u00bb": 744, "\u00bc": 861, "\u00bd": 874, "\u00be": 859, "\u00c4": 836, "\u00d4": 446, "\u00d5": 704, "\u00d6": 550, "\u00d8": 520, "\u00d9": 597, "\u00db": 532, "\u00dc": 989, "\u00dd": 372, "\u00df": 705, "\u00e0": 683, "\u00e1": 477, "\u00e4": 574, "\u00e6": 963, "\u00e7": 557, "\u00e8": 1359, "\u00e9": 731, "\u00ea": 515, "\u00ed": 700, "\u00ef": 397, "\u00f3": 646, "\u00f5": 550, "\u00f6": 446, "\u00f8": 550, "\u00fa": 446, "\u00fc": 526, "\u2014": 1025, "\u2018": 655, "\u2019": 296, "\u201a": 374, "\u201c": 591, "\u201d": 591, "\u201e": 627, "\u2020": 780, "\u2022": 244, "\u2026": 814, "\u2030": 1076, "\u20ac": 684}, supported=new Set(Object.keys(widths));
 // Manual conventions inferred from the user's examples; editable for word-specific choices.
 function width(text,pt){return [...text].reduce((sum,ch)=>sum+((handFont.value==='Handschrift'?handschriftWidths:widths)[ch]??600),0)*pt/1000}
-// Keep Handschrift four points beyond the top of its slant guide.
-function writingStart(pt){return handFont.value==='Handschrift'?28+pt*(.214*.72+.08+.981*.62):Math.max(48,32+pt*.597)}
+function writingArea(){
+ const {w,h}=pageDimensions();
+ return GermanPDF.worksheetArea(w,h,{folded:foldedBooklet()});
+}
+// Keep the ink clear of both the punch margin and the slant guide.
+function writingStart(pt){
+ const guideEnd=handFont.value==='Handschrift'?28+pt*(.214*.72+.08+.981*.62):32+pt*.597;
+ return Math.max(writingArea().left,guideEnd);
+}
+const passageMeasure=document.createElement('canvas').getContext('2d');
+passageMeasure.fontKerning='none';
+function writingBox(text,pt){
+ passageMeasure.font=pt+'px '+handFont.value;
+ const box=GermanPDF.textBox(passageMeasure,text);
+ return {inset:box.inset,width:Math.max(box.width,box.inset+width(text,pt))};
+}
 function wrapToWidth(text,limit,measure){
  const lines=[];
  for(const paragraph of text.split('\n')){
@@ -129,33 +173,34 @@ function wrapToWidth(text,limit,measure){
  }
  return lines;
 }
-function wrap(text,pt){return wrapToWidth(text,pageDimensions().w-48-writingStart(pt),line=>width(line,pt))}
+function wrap(text,pt){return wrapToWidth(text,writingArea().right-writingStart(pt),line=>writingBox(line,pt).width)}
 function worksheetRows(text,pt,repeats,blanks){const rows=[];for(let n=0;n<repeats;n++){for(const line of wrap(text,pt)){rows.push({text:line,guide:!!line});if(line)for(let b=0;b<blanks;b++)rows.push({text:'',guide:true})}}return rows}
 
-function alphabetPracticeRows(pt,blanks,pageWidth){
+function alphabetPracticeRows(pt,blanks){
  const letters=practiceLetters();
- const availableWidth=pageWidth-48-writingStart(pt);
+ const availableWidth=writingArea().right-writingStart(pt);
  const spaceWidth=width(' ',pt);
  const rows=[];
  for(const letter of letters){
   const forms=alphabetCase.value==='both'?[letter,letter.toLowerCase()]:
    [alphabetCase.value==='lower'?letter.toLowerCase():letter];
   const model=forms.map(handwritingConvert).join(' ');
-  const copies=Math.max(1,Math.floor((availableWidth+spaceWidth)/(width(model,pt)+spaceWidth)));
+  let copies=Math.max(1,Math.floor((availableWidth+spaceWidth)/(width(model,pt)+spaceWidth)));
+  while(copies>1 && writingBox(Array(copies).fill(model).join(' '),pt).width>availableWidth)copies--;
   rows.push({text:Array(copies).fill(model).join(' '),guide:true});
   for(let blank=0;blank<blanks;blank++)rows.push({text:'',guide:true});
  }
- if(alphabetLetter.value==='all')rows.length-=blanks;
+ if(alphabetLetter.value==='all'&&!foldedBooklet())rows.length-=blanks;
  return rows;
 }
 
-function missingWordRows(passage,pt,pageWidth){
+function missingWordRows(passage,pt){
  const paragraphs=passage.normalize('NFC').trim().split(/\r?\n/);
  const lastLine=paragraphs.at(-1);
  const referencePattern=/^(?:[1-4]\.?\s*)?[\p{L}\p{M}][\p{L}\p{M} .-]*\s+\d+:\d+(?:[-–]\d+)?(?:,\s*\d+(?:[-–]\d+)?)*$/u;
  const reference=referencePattern.test(lastLine.trim())?paragraphs.pop().trim():'';
  const wordParts=/[\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*|[^\p{L}\p{M}]+/gu;
- const limit=pageWidth-48-writingStart(pt),space=width(' ',pt);
+ const limit=writingArea().right-writingStart(pt),space=width(' ',pt);
  const rows=[];
  let wordNumber=0;
  for(const paragraph of paragraphs){
@@ -164,14 +209,14 @@ function missingWordRows(passage,pt,pageWidth){
    // Wrap a whole token so quotation marks and other punctuation stay with its word.
    const tokenParts=token.match(wordParts).map(part=>{
     const text=handwritingConvert(part);
-    const advance=width(text,pt);
+    const {width:advance,inset}=writingBox(text,pt);
     if(/^\p{L}/u.test(part)&&++wordNumber%2===0){
      return {advance:Math.max(pt*1.8,advance*1.25)};
     }
-    return {advance,text};
+    return {advance,text,inset};
    });
    const tokenWidth=tokenParts.reduce((sum,part)=>sum+part.advance,0);
-   if(tokenWidth>limit)return {error:'A word is too wide for this page. Choose a smaller size or the Landscape layout.'};
+   if(tokenWidth>limit)return {error:'A word is too wide for this page. Choose a smaller size'+(foldedBooklet()?(bookletPaper.value==='letter'?' or Tabloid paper.':'.'):' or the Landscape layout.')};
    if(parts.length&&used+space+tokenWidth>limit){
     rows.push(parts);
     parts=[];
@@ -179,7 +224,7 @@ function missingWordRows(passage,pt,pageWidth){
    }
    if(parts.length)used+=space;
    for(const part of tokenParts){
-    parts.push({...part,x:used});
+    parts.push({...part,x:used+(part.inset||0)});
     used+=part.advance;
    }
   }
@@ -197,14 +242,110 @@ function worksheetPage(pageWidth,pageHeight,label,studentFields=true){
  page.className='page';
  const svg=node('svg',{viewBox:'0 0 '+pageWidth+' '+pageHeight,role:'img','aria-label':label+' page '+(pages.children.length+1)});
  svg.append(node('rect',{width:pageWidth,height:pageHeight,fill:'white'}));
- if(studentFields){
-  svg.append(node('text',{x:48,y:66,'font-family':'Arial,sans-serif','font-size':10,fill:'#555'},'Name: __________________________'));
-  svg.append(node('text',{x:pageWidth-48,y:66,'text-anchor':'end','font-family':'Arial,sans-serif','font-size':10,fill:'#555'},'Datum: __________________'));
+ if(studentFields&&!foldedBooklet()){
+  const {left,right,top}=writingArea();
+  const y=top+12;
+  svg.append(node('text',{x:left,y,'font-family':'Arial,sans-serif','font-size':10,fill:'#555'},'Name: __________________________'));
+  svg.append(node('text',{x:right-1,y,'text-anchor':'end','font-family':'Arial,sans-serif','font-size':10,fill:'#555'},'Datum: __________________'));
  }
  page.append(svg);
  pages.append(page);
  return svg;
 }
+
+function nameLine(svg,x,y,end,label){
+ svg.append(node('text',{x,y,'font-family':'Arial','font-size':10,fill:'#555'},label),
+  node('line',{x1:x+34,x2:end,y1:y+1,y2:y+1,stroke:'#777','stroke-width':.6}));
+}
+
+function drawBookletCover(svg,w,h){
+ const ink='#203952',gold='#b08848';
+ function centered(text,y,pt,family){
+  svg.append(node('text',{x:w/2,y,'text-anchor':'middle','font-size':pt,'font-family':family,fill:ink},text));
+ }
+ function rule(y){
+  svg.append(node('line',{x1:w*.16,x2:w*.84,y1:y,y2:y,stroke:gold,'stroke-width':1}));
+ }
+ const title=bookletTitle.value.trim()||'Mein Schreibheft';
+ const serif='Georgia,serif';
+ let size=w/12,lines;
+ do{
+  passageMeasure.font=size+'px '+serif;
+  lines=wrapToWidth(title,w*.8,line=>GermanPDF.textBox(passageMeasure,line).width);
+  if(lines.length<=3)break;
+  size-=1;
+ }while(size>=12);
+ rule(h*.18);
+ lines.forEach((line,i)=>centered(line,h*.33+(i-(lines.length-1)/2)*size*1.16,size,serif));
+ const pt=w*.115,baseline=h*.56;
+ drawWritingGuides(svg,w,baseline,pt);
+ centered(handwritingConvert('Aa Bb Cc'),baseline,pt,handFont.value);
+ const name=bookletName.value.trim();
+ if(name){
+  passageMeasure.font='20px Arial';
+  centered(name,h*.78,Math.min(20,20*w*.74/GermanPDF.textBox(passageMeasure,name).width),'Arial');
+ }else nameLine(svg,w*.18,h*.78,w*.82,'Name');
+ rule(h*.84);
+}
+
+function finishBooklet(w,h){
+ const content=[...pages.children];
+ if(bookletNumbers.checked)content.forEach((page,index)=>{
+  page.firstChild.append(node('text',{x:w/2,y:h-19,'font-family':'Arial','font-size':10,'text-anchor':'middle',fill:'#555'},index+1));
+ });
+ function blank(){
+  const svg=worksheetPage(w,h,'Blank',false);
+  svg.parentElement.classList.add('blank');
+ }
+ if(bookletCover.checked){
+  const cover=worksheetPage(w,h,'Cover',false);
+  drawBookletCover(cover,w,h);
+  blank();
+  pages.prepend(cover.parentElement,pages.lastElementChild);
+  blank(); // Keep the back cover blank too.
+ }
+ while(pages.childElementCount%4)blank();
+ const count=pages.childElementCount,sheets=count/4;
+ for(const [i,page] of [...pages.children].entries()){
+  const svg=page.firstChild;
+  svg.setAttribute('aria-label',svg.getAttribute('aria-label').replace(/page \d+$/,'page '+(i+1)));
+ }
+ status.textContent=count+' booklet pages · '+sheets+' '+(bookletPaper.value==='letter'?'Letter':'Tabloid')+' sheet'+(sheets===1?'':'s');
+}
+
+// Compose the two halves in points so PDF and browser printing use identical
+// sheet order and never shrink the chosen handwriting size.
+function bookletSpreads(w,h){
+ return GermanPDF.bookletSides([...pages.querySelectorAll('svg')]).map(([left,right])=>{
+  const spread=node('svg',{viewBox:'0 0 '+(2*w)+' '+h});
+  for(const half of [left,right]){
+   for(const item of half.children){
+    const copy=item.cloneNode(true);
+    if(half===right){
+     for(const key of copy.tagName==='line'?['x1','x2']:['x']){
+      copy.setAttribute(key,Number(copy.getAttribute(key))+w);
+     }
+    }
+    spread.append(copy);
+   }
+  }
+  return spread;
+ });
+}
+window.addEventListener('beforeprint',()=>{
+ if(!foldedBooklet()||document.getElementById('booklet-sheets'))return;
+ const {w,h}=pageDimensions();
+ const sheets=document.createElement('div');
+ sheets.id='booklet-sheets';
+ for(const svg of bookletSpreads(w,h)){
+  const side=document.createElement('div');
+  side.className='page';
+  side.append(svg);
+  sheets.append(side);
+ }
+ pages.after(sheets);
+});
+window.addEventListener('afterprint',()=>document.getElementById('booklet-sheets')?.remove());
 
 function drawWritingGuides(svg,pageWidth,baseline,pt){
  const isHandschrift=handFont.value==='Handschrift';
@@ -228,52 +369,71 @@ function drawWorksheetText(svg,text,x,y,pt,fill,family=handFont.value||'Hand'){
  svg.append(node('text',{x,y,'font-family':family,'font-size':pt,fill,'font-kerning':'none','font-variant-ligatures':'none'},text));
 }
 
-function renderTracing(lines,pt,pageWidth,pageHeight,label='Tracing worksheet',fillPage=false){
+function writingLayout(pt){
  const isHandschrift=handFont.value==='Handschrift';
- const step=pt*(isHandschrift?1.25:1.6),firstBaseline=84+pt*(isHandschrift?.6:.8);
- const perPage=Math.max(1,Math.floor((pageHeight-24-pt*.55-firstBaseline)/step+1e-9)+1);
+ const area=writingArea();
+ const booklet=foldedBooklet();
+ // Leave clearance for letters that rise slightly above the top guide.
+ const firstBaseline=area.top+(booklet?5:30)+pt*(isHandschrift?.6:.8);
+ const lastBaseline=area.bottom-pt*.55;
+ const pitch=pt*(isHandschrift?1.25:1.6);
+ // Preserve a practice row when it fits by trimming only the gap between guides.
+ const span=lastBaseline-firstBaseline;
+ const capacity=Math.floor(span/(pitch*.97))+1;
+ // Use complete example/practice groups, sharing leftover space between rows.
+ const groupSize=booklet?1+Number(blankGuides.value):1;
+ const perPage=capacity-capacity%groupSize;
+ const step=Math.min(booklet?pitch*1.2:pitch,span/(perPage-1));
+ const inset=booklet?(span-step*(perPage-1))/2:0;
+ return {firstBaseline:firstBaseline+inset,lastBaseline:lastBaseline-inset,step,perPage,groupSize};
+}
+
+function renderTracing(lines,pt,pageWidth,pageHeight,label='Tracing worksheet',fillPage=false){
+ const {firstBaseline,step,perPage,groupSize}=writingLayout(pt);
  if(fillPage){
   if(lines.length<perPage)lines=Array.from({length:perPage},(_,index)=>lines[index%lines.length]);
-  else while(!lines.at(-1).text)lines.pop();
+  else if(!foldedBooklet())while(!lines.at(-1).text)lines.pop();
  }
- for(let offset=0;offset<lines.length;offset+=perPage){
+ let offset=0;
+ while(offset<lines.length){
+  // A page break already separates paragraphs, even on a one-example page.
+  if(foldedBooklet()&&!lines[offset].guide){offset++;continue}
   const svg=worksheetPage(pageWidth,pageHeight,label);
   for(let i=0;i<perPage;i++){
-   const row=lines[offset+i]||{text:'',guide:true};
+   const row=lines[offset]||{text:'',guide:true};
+   // Empty paragraphs can leave fewer than a full group of rows on this page.
+   if(row.text&&i+groupSize>perPage)break;
+   offset++;
    if(!row.guide)continue;
    const baseline=firstBaseline+i*step;
    drawWritingGuides(svg,pageWidth,baseline,pt);
-   drawWorksheetText(svg,row.text,writingStart(pt),baseline,pt,traceShade.value);
+   drawWorksheetText(svg,row.text,writingStart(pt)+writingBox(row.text,pt).inset,baseline,pt,traceShade.value);
   }
  }
 }
 
-const passageMeasure=document.createElement('canvas').getContext('2d');
-
 function renderOriginalPassage(text,pt,pageWidth,pageHeight){
  const selectedFont=originalPassageFont();
  const family=selectedFont==='Arial'?'Arial, sans-serif':selectedFont;
- const modelSize=Math.min(pt,22),margin=48,firstBaseline=margin+modelSize;
+ const area=writingArea();
+ const modelSize=Math.min(pt,22),firstBaseline=area.top+modelSize;
  const paragraph=text.normalize('NFC').trim();
  const content=originalPassageEncoders[selectedFont]?.(paragraph)??paragraph;
  passageMeasure.font=modelSize+'px '+family;
  passageMeasure.fontKerning='none';
- const lines=wrapToWidth(content,pageWidth-margin*2,line=>{
-  const metrics=passageMeasure.measureText(line);
-  return Math.max(0,metrics.actualBoundingBoxLeft)+Math.max(metrics.width,metrics.actualBoundingBoxRight);
- });
+ const lines=wrapToWidth(content,area.width,line=>GermanPDF.textBox(passageMeasure,line).width);
  const originalPage=()=>worksheetPage(pageWidth,pageHeight,'Original passage',false);
  let svg=originalPage(),y=firstBaseline;
  for(const line of lines){
   if(line){
    const metrics=passageMeasure.measureText(line);
-   const topBaseline=Math.max(firstBaseline,margin+metrics.actualBoundingBoxAscent);
+   const topBaseline=Math.max(firstBaseline,area.top+metrics.actualBoundingBoxAscent);
    y=Math.max(y,topBaseline);
-   if(y+Math.max(modelSize*.55,metrics.actualBoundingBoxDescent)>pageHeight-margin){
+   if(y+Math.max(modelSize*.55,metrics.actualBoundingBoxDescent)>area.bottom){
     svg=originalPage();
     y=topBaseline;
    }
-   const x=margin+Math.max(0,metrics.actualBoundingBoxLeft);
+   const x=area.left+Math.max(0,metrics.actualBoundingBoxLeft);
    drawWorksheetText(svg,line,x,y,modelSize,'#202020',family);
   }
   y+=modelSize*1.45;
@@ -281,15 +441,13 @@ function renderOriginalPassage(text,pt,pageWidth,pageHeight){
 }
 
 function renderMissingWords(exercise,pt,repeats,blanks,pageWidth,pageHeight){
- const isHandschrift=handFont.value==='Handschrift';
- const step=pt*(isHandschrift?1.25:1.6),ascender=pt*(isHandschrift?.6:.8),descender=pt*.55;
- const bottom=pageHeight-24,x=writingStart(pt),shade=traceShade.value;
+ const {firstBaseline,lastBaseline,step,groupSize}=writingLayout(pt);
+ const x=writingStart(pt),shade=traceShade.value;
  const referenceLines=exercise.reference?wrap(handwritingConvert(exercise.reference),pt):[];
  const newPage=()=>worksheetPage(pageWidth,pageHeight,'Missing-word worksheet');
- const firstBaseline=84+ascender;
  let svg=newPage(),baseline=firstBaseline;
- function ensureRow(){
-  if(baseline+descender<=bottom)return;
+ function ensureRow(count=1){
+  if(baseline+(count-1)*step<=lastBaseline+1e-9)return;
   svg=newPage();
   baseline=firstBaseline;
  }
@@ -299,7 +457,7 @@ function renderMissingWords(exercise,pt,repeats,blanks,pageWidth,pageHeight){
     baseline+=step;
     continue;
    }
-   ensureRow();
+   ensureRow(groupSize);
    drawWritingGuides(svg,pageWidth,baseline,pt);
    for(const part of parts){
     const start=x+part.x;
@@ -316,7 +474,7 @@ function renderMissingWords(exercise,pt,repeats,blanks,pageWidth,pageHeight){
   for(const line of referenceLines){
    ensureRow();
    drawWritingGuides(svg,pageWidth,baseline,pt);
-   drawWorksheetText(svg,line,x,baseline,pt,shade);
+   drawWorksheetText(svg,line,x+writingBox(line,pt).inset,baseline,pt,shade);
    baseline+=step;
   }
  }
@@ -328,7 +486,7 @@ function render(){
  const pt=Math.max(16,Math.min(120,Number(fontSize.value)||presets.medium));
  const omitWords=worksheetType?.value==='missing';
  const blanks=Number(blankGuides.value);
- const practiceRows=alphabetPractice()?alphabetPracticeRows(pt,blanks,pageWidth):null;
+ const practiceRows=alphabetPractice()?alphabetPracticeRows(pt,blanks):null;
  const text=practiceRows?practiceRows.map(row=>row.text).join('\n'):
   (omitWords?handwritingConvert(source.value):encoded.value);
  const alphabet=handFont.value==='Handschrift'?new Set(Object.keys(handschriftWidths)):supported;
@@ -344,7 +502,7 @@ function render(){
  if(practiceRows){
   renderTracing(practiceRows,pt,pageWidth,pageHeight,'Alphabet practice',alphabetLetter.value!=='all');
  }else if(omitWords){
-  const exercise=missingWordRows(source.value,pt,pageWidth);
+  const exercise=missingWordRows(source.value,pt);
   if(exercise.error){
    warning.textContent=exercise.error;
    status.textContent='';
@@ -356,7 +514,9 @@ function render(){
  }else{
   renderTracing(worksheetRows(text,pt,repeats,blanks),pt,pageWidth,pageHeight);
  }
- status.textContent=pages.children.length+' '+orientation.value+' page'+(pages.children.length===1?'':'s');printButton.disabled=missing.length>0;
+ if(foldedBooklet())finishBooklet(pageWidth,pageHeight);
+ else status.textContent=pages.children.length+' '+orientation.value+' page'+(pages.children.length===1?'':'s');
+ printButton.disabled=missing.length>0;
 }
 
 function syncWorksheetType(){
@@ -421,7 +581,12 @@ document.fonts.load('26px '+handFont.value).then(()=>{
 }).catch(()=>{status.textContent='The handwriting font could not load. Reopen the file in Edge or Chrome.'});
 async function exportHandwritingPages(){
  if(includesOriginalPassage())await document.fonts.load('22px '+originalPassageFont());
- await document.fonts.ready;render();if(printButton.disabled)throw new Error(warning.textContent||'Add text to create a worksheet.');const {w,h}=pageDimensions();return GermanPDF.fromSVG([...pages.querySelectorAll('svg')].map(s=>s.cloneNode(true)),w,h);
+ await document.fonts.ready;
+ render();
+ if(printButton.disabled)throw new Error(warning.textContent||'Add text to create a worksheet.');
+ const {w,h}=pageDimensions();
+ if(foldedBooklet())return GermanPDF.fromSVG(bookletSpreads(w,h),2*w,h);
+ return GermanPDF.fromSVG([...pages.querySelectorAll('svg')].map(s=>s.cloneNode(true)),w,h);
 }
 async function downloadWorksheetPDF(){
  printButton.disabled=true;
@@ -435,7 +600,8 @@ async function downloadWorksheetPDF(){
    title=source.value.trim().split(/\s+/).slice(0,3).join(' ').replace(/[<>:"/\\|?*\x00-\x1f]/g,'').slice(0,100);
   }
   const result=await exportHandwritingPages();
-  GermanPDF.download(GermanPDF.fromPages(result),'HW '+(title||'Worksheet')+'.pdf');
+  const suffix=foldedBooklet()?' - Booklet '+(bookletPaper.value==='letter'?'Letter':'Tabloid'):'';
+  GermanPDF.download(GermanPDF.fromPages(result),'HW '+(title||'Worksheet')+suffix+'.pdf');
  }catch(e){warning.textContent=e.message}
  finally{printButton.textContent='Save PDF';render()}
 }

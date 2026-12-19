@@ -83,7 +83,6 @@ async function selectDeck(){
  const kind=cardSet.value;
  const readerDeck=readerDecks[kind];
  document.getElementById('show-pictures-control').hidden=!readerDeck;
- document.getElementById('show-letter-names-control').hidden=kind!=='alphabet'&&kind!=='words';
  document.getElementById('picture-case-control').hidden=kind!=='alphabet';
  document.getElementById('color-choices').hidden=kind!=='colors';
  document.getElementById('silent-h-control').hidden=kind!=='silent-h';
@@ -123,6 +122,8 @@ const cards=kind==='colors'?selectedColors():kind==='alphabet'?alphabetDeck(deck
 const presetWords={'silent-h':silentHDecks[silentHShow.value],'sight-words':selectedSightWords()}[kind];
 const list=presetWords??(kind==='colors'||readerDeck?cards.map(pictureLabel)
  :words.value.split(/\r?\n/).map(s=>s.trim().normalize('NFC')).filter(Boolean));
+const names=kind==='alphabet'||kind==='words'?list.map(letterName):[];
+document.getElementById('show-letter-names-control').hidden=kind!=='alphabet'&&!names.some(Boolean);
 save.disabled=true;
 if(!list.length){
  status.textContent=kind==='colors'?'Choose at least one color.':illustrated?'Loading pictures…':'Add words to create cards.';
@@ -150,7 +151,7 @@ let fitted=0;
 const family=handschrift?'Handschrift':script?'Hand':fraktur?'Fraktur':'Arial';
 const textWidth=(illustrated?306:540)/columns;
 const cornerLabels=kind==='sight-words'?list.map(word=>levelByWord.get(word)):
- showLetterNames.checked&&(kind==='alphabet'||kind==='words')?list.map(letterName):[];
+ showLetterNames.checked?names:[];
 const uniformTextHeight=kind==='sight-words'?194:216;
 const uniformSize=kind==='colors'||Boolean(presetWords);
 let deckSize=pt;

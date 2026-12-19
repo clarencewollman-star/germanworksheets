@@ -156,25 +156,25 @@ function wrapToWidth(text,limit,measure){
     continue;
    }
    if(line)lines.push(line);
-   line='';
-   if(measure(word)<=limit){
-    line=word;
-    continue;
-   }
-   for(const char of word){
-    if(line&&measure(line+char)>limit){
-     lines.push(line);
-     line='';
-    }
-    line+=char;
-   }
+   // A break inside a handwriting code can leave a letter or punctuation on its own.
+   if(measure(word)>limit)return null;
+   line=word;
   }
   lines.push(line);
  }
  return lines;
 }
 function wrap(text,pt){return wrapToWidth(text,writingArea().right-writingStart(pt),line=>writingBox(line,pt).width)}
-function worksheetRows(text,pt,repeats,blanks){const rows=[];for(let n=0;n<repeats;n++){for(const line of wrap(text,pt)){rows.push({text:line,guide:!!line});if(line)for(let b=0;b<blanks;b++)rows.push({text:'',guide:true})}}return rows}
+function worksheetRows(lines,repeats,blanks){
+ const rows=[];
+ for(let n=0;n<repeats;n++){
+  for(const line of lines){
+   rows.push({text:line,guide:!!line});
+   if(line)for(let b=0;b<blanks;b++)rows.push({text:'',guide:true});
+  }
+ }
+ return rows;
+}
 
 function alphabetPracticeRows(pt,blanks){
  const letters=practiceLetters();
@@ -216,7 +216,7 @@ function missingWordRows(passage,pt){
     return {advance,text,inset};
    });
    const tokenWidth=tokenParts.reduce((sum,part)=>sum+part.advance,0);
-   if(tokenWidth>limit)return {error:'A word is too wide for this page. Choose a smaller size'+(foldedBooklet()?(bookletPaper.value==='letter'?' or Tabloid paper.':'.'):' or the Landscape layout.')};
+   if(tokenWidth>limit)return {tooWide:token};
    if(parts.length&&used+space+tokenWidth>limit){
     rows.push(parts);
     parts=[];
@@ -231,7 +231,58 @@ function missingWordRows(passage,pt){
   rows.push(parts);
  }
  if(wordNumber<2)return {error:'Add at least two words to make a missing-word worksheet.'};
- return {rows,reference};
+ const referenceLines=reference?wrap(handwritingConvert(reference),pt):[];
+ if(!referenceLines)return {tooWide:reference};
+ return {rows,referenceLines};
+}
+
+function preparePassage(text,pt,omitWords){
+ if(omitWords){
+  const exercise=missingWordRows(source.value,pt);
+  if(exercise.error||exercise.tooWide)return exercise;
+  if(includesOriginalPassage()){
+   exercise.original=originalPassageLines(source.value,pt);
+   if(!exercise.original.lines)return {tooWide:'The original passage'};
+  }
+  return exercise;
+ }
+ const lines=wrap(text,pt);
+ if(lines)return {lines};
+ const limit=writingArea().right-writingStart(pt);
+ const words=text.match(/\S+/g);
+ const index=words.findIndex(word=>writingBox(word,pt).width>limit);
+ const plain=source.value.match(/\S+/g)?.[index];
+ return {tooWide:plain&&handwritingConvert(plain)===words[index]?plain:'A word'};
+}
+
+const fitSize=document.getElementById('fit-size');
+fitSize?.addEventListener('click',()=>{
+ fontSize.value=fitSize.value;
+ document.getElementById('custom-size').hidden=false;
+ fontSize.dispatchEvent(new Event('change',{bubbles:true}));
+ fontSize.focus();
+});
+function showFitError(word,text,pt,omitWords){
+ size.setAttribute('aria-invalid','true');
+ size.setAttribute('aria-describedby','warning');
+ // Check the entire exercise, including the wider spaces used for missing words.
+ let low=16,high=pt-1;
+ while(low<=high){
+  const mid=Math.floor((low+high)/2);
+  const trial=preparePassage(text,mid,omitWords);
+  if(trial.tooWide||trial.error)high=mid-1;
+  else low=mid+1;
+ }
+ const subject=word==='A word'||word==='The original passage'?word:'“'+word+'”';
+ const message=subject+' won’t fit at '+pt+' pt.';
+ if(high>=16){
+  warning.textContent=message+' Use a smaller size to keep words together.';
+  fitSize.value=high;
+  fitSize.textContent='Use '+high+' pt';
+  fitSize.hidden=false;
+ }else{
+  warning.textContent=message+' Shorten the text or choose a wider page.';
+ }
 }
 
 const ns='http://www.w3.org/2000/svg';
@@ -269,12 +320,12 @@ function drawBookletCover(svg,w,h){
  const title=bookletTitle.value.trim()||'Mein Schreibheft';
  const serif='Georgia,serif';
  let size=w/12,lines;
- do{
+ while(size>0){
   passageMeasure.font=size+'px '+serif;
   lines=wrapToWidth(title,w*.8,line=>GermanPDF.textBox(passageMeasure,line).width);
-  if(lines.length<=3)break;
+  if(lines&&lines.length<=3)break;
   size-=1;
- }while(size>=12);
+ }
  rule(h*.18);
  lines.forEach((line,i)=>centered(line,h*.33+(i-(lines.length-1)/2)*size*1.16,size,serif));
  const pt=w*.115,baseline=h*.56;
@@ -412,16 +463,21 @@ function renderTracing(lines,pt,pageWidth,pageHeight,label='Tracing worksheet',f
  }
 }
 
-function renderOriginalPassage(text,pt,pageWidth,pageHeight){
+function originalPassageLines(text,pt){
  const selectedFont=originalPassageFont();
  const family=selectedFont==='Arial'?'Arial, sans-serif':selectedFont;
  const area=writingArea();
- const modelSize=Math.min(pt,22),firstBaseline=area.top+modelSize;
+ const modelSize=Math.min(pt,22);
  const paragraph=text.normalize('NFC').trim();
  const content=originalPassageEncoders[selectedFont]?.(paragraph)??paragraph;
  passageMeasure.font=modelSize+'px '+family;
  passageMeasure.fontKerning='none';
  const lines=wrapToWidth(content,area.width,line=>GermanPDF.textBox(passageMeasure,line).width);
+ return {lines,modelSize,family};
+}
+function renderOriginalPassage({lines,modelSize,family},pageWidth,pageHeight){
+ const area=writingArea(),firstBaseline=area.top+modelSize;
+ passageMeasure.font=modelSize+'px '+family;
  const originalPage=()=>worksheetPage(pageWidth,pageHeight,'Original passage',false);
  let svg=originalPage(),y=firstBaseline;
  for(const line of lines){
@@ -443,7 +499,7 @@ function renderOriginalPassage(text,pt,pageWidth,pageHeight){
 function renderMissingWords(exercise,pt,repeats,blanks,pageWidth,pageHeight){
  const {firstBaseline,lastBaseline,step,groupSize}=writingLayout(pt);
  const x=writingStart(pt),shade=traceShade.value;
- const referenceLines=exercise.reference?wrap(handwritingConvert(exercise.reference),pt):[];
+ const referenceLines=exercise.referenceLines;
  const newPage=()=>worksheetPage(pageWidth,pageHeight,'Missing-word worksheet');
  let svg=newPage(),baseline=firstBaseline;
  function ensureRow(count=1){
@@ -491,32 +547,42 @@ function render(){
   (omitWords?handwritingConvert(source.value):encoded.value);
  const alphabet=handFont.value==='Handschrift'?new Set(Object.keys(handschriftWidths)):supported;
  const missing=[...new Set([...text].filter(ch=>!alphabet.has(ch)&&!['\n','\r','\t'].includes(ch)))];
- warning.textContent=missing.length?'This font has no character for: '+missing.join(' ')+' — replace these characters before printing.':'';
+ if(fitSize)fitSize.hidden=true;
+ size.removeAttribute('aria-invalid');
+ size.removeAttribute('aria-describedby');
+ warning.textContent='';
+ status.textContent='';
  pages.replaceChildren();
+ printButton.disabled=true;
+ if(missing.length){
+  warning.textContent='Replace these characters before printing. This font cannot show '+missing.join(' ');
+  return;
+ }
  if(!text.trim()){
-  status.textContent=practiceRows?'Choose at least one letter to create a worksheet.':'Add text to create a worksheet.';
-  printButton.disabled=true;
+  if(practiceRows)status.textContent='Choose at least one letter to create a worksheet.';
+  else warning.textContent='Add text to create a worksheet.';
   return;
  }
  const repeats=Math.max(1,Math.min(100,Math.round(Number(repeatCount?.value)||1)));
  if(practiceRows){
   renderTracing(practiceRows,pt,pageWidth,pageHeight,'Alphabet practice',alphabetLetter.value!=='all');
- }else if(omitWords){
-  const exercise=missingWordRows(source.value,pt);
-  if(exercise.error){
-   warning.textContent=exercise.error;
-   status.textContent='';
-   printButton.disabled=true;
+ }else{
+  const exercise=preparePassage(text,pt,omitWords);
+  if(exercise.tooWide){
+   showFitError(exercise.tooWide,text,pt,omitWords);
    return;
   }
-  if(includesOriginalPassage())renderOriginalPassage(source.value,pt,pageWidth,pageHeight);
-  renderMissingWords(exercise,pt,repeats,blanks,pageWidth,pageHeight);
- }else{
-  renderTracing(worksheetRows(text,pt,repeats,blanks),pt,pageWidth,pageHeight);
+  if(exercise.error){
+   warning.textContent=exercise.error;
+   return;
+  }
+  if(exercise.original)renderOriginalPassage(exercise.original,pageWidth,pageHeight);
+  if(omitWords)renderMissingWords(exercise,pt,repeats,blanks,pageWidth,pageHeight);
+  else renderTracing(worksheetRows(exercise.lines,repeats,blanks),pt,pageWidth,pageHeight);
  }
  if(foldedBooklet())finishBooklet(pageWidth,pageHeight);
  else status.textContent=pages.children.length+' '+orientation.value+' page'+(pages.children.length===1?'':'s');
- printButton.disabled=missing.length>0;
+ printButton.disabled=false;
 }
 
 function syncWorksheetType(){

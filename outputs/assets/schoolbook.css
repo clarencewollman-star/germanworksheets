@@ -102,6 +102,7 @@
   .schoolbook .book-writing header {margin:24px 0 22px}
   .book-back {display:inline-flex;align-items:center;gap:4px;text-decoration:none;font-weight:600;font-size:14px}
   .book-back svg {width:15px}
+  .book-back,.book-writing .book-save a {min-height:44px;align-items:center}
   .schoolbook .book-writing header h1 {margin-bottom:0}
   .book-work {display:grid;grid-template-columns:minmax(410px,36%) minmax(0,1fr);gap:28px;align-items:start}
   .schoolbook .book-work .controls {
@@ -130,14 +131,20 @@
   .book-work .gw-more {margin-top:18px;padding-top:4px}
   .book-work .gw-more[open]>.actions {display:grid;grid-template-columns:1fr 1fr}
   .book-work .gw-more>p {margin:10px 0;font-size:13px}
-  .book-work #warning {margin-top:10px;font-size:14px}
+  .book-work #warning {margin:8px 0 0;font-size:14px;overflow-wrap:anywhere}
+  .book-work #fit-size {align-self:flex-start;margin-top:8px;min-height:44px}
+  .book-work #size[aria-invalid=true] {border-color:#a44236}
+  html[data-bs-theme=dark] .book-work #size[aria-invalid=true] {border-color:#ffb6ae}
+  .book-work #name-note {display:block;color:var(--gw-muted);margin-top:4px}
+  .book-work .booklet-checks label {display:inline-flex;align-items:center;gap:6px;min-height:44px}
+  .book-work .booklet-checks input {margin:0}
   .book-save {display:flex;align-items:center;gap:20px;margin-top:12px}
   .book-save #print {flex:1;min-height:48px;border-radius:8px}
   .book-save a {display:none}
   .book-preview {position:sticky;top:16px;min-width:0}
   .book-bar,.page-steps {display:flex;align-items:center;gap:12px}
   .book-bar {margin:0 0 12px}
-  .book-bar h2 {margin:0 auto 0 0;font:700 23px var(--book-title)}
+  .book-bar h2 {margin:0 auto 0 0;font:700 23px var(--book-title);scroll-margin-top:16px}
   .book-bar button {
     border:1px solid var(--gw-control-border);background:var(--gw-surface);color:var(--gw-link);
     padding:6px 10px;min-height:38px;border-radius:8px;display:inline-flex;align-items:center;
@@ -154,17 +161,23 @@
   .book-preview .page svg {display:block;width:100%;height:auto}
   .book-preview #status {margin:12px 0;text-align:center}
   .book-writing .gw-preview-actions {display:none}
-  .book-large {width:min(97vw,1450px);background:var(--desk);color:var(--gw-text);padding:0 16px 16px;border:none;border-radius:12px}
+  .book-large {width:min(97vw,1450px);max-width:97vw;max-height:95dvh;background:var(--desk);color:var(--gw-text);padding:0 12px 12px;border:none;border-radius:12px}
+  .book-large[open] {display:flex;flex-direction:column}
   .book-large::backdrop {background:#091a30bb}
-  .book-large .book-bar {background:var(--desk);position:sticky;top:0;padding:12px 0;margin:0}
+  .book-large .book-bar {flex-wrap:wrap;gap:8px;padding:10px 0;margin:0}
+  .book-large .book-bar button {min-height:44px;min-width:44px}
+  .book-large .sheet-label {flex:1;text-align:center;font:700 18px var(--book-title);color:var(--gw-text)}
+  @media(max-width:370px) { .book-large .sheet-label {display:none} }
   .close-large {margin-left:auto}
+  .large-sheet {overflow:auto;overscroll-behavior:contain}
   .large-sheet .page {margin:0 auto}
+  .large-sheet.zoomed .page {width:200%}
   .large-sheet svg {display:block;width:100%;height:auto}
   @container (max-width:865px) {
     .book-work {grid-template-columns:minmax(0,1fr);gap:24px}
     .book-bar {flex-wrap:wrap;gap:8px}
     .book-bar h2 {font-size:20px}
-    .book-save a {display:block;font-size:14px;font-weight:600}
+    .book-save a {display:inline-flex;font-size:14px;font-weight:600}
     .book-writing .gw-preview-actions {display:flex}
     .book-preview {position:static}
     .book-preview .book-desk .page.shown {width:100%}
@@ -178,9 +191,8 @@
     .book-work .page-steps:not([hidden]) {order:3;width:100%;justify-content:center}
     .book-work .gw-more[open]>.actions {grid-template-columns:1fr}
   }
-  @media(max-width:720px) {
-    .large-sheet {width:750px}
-    .book-large .book-bar {left:0}
+  @media(max-width:440px) {
+    .book-large .page-steps:not([hidden]) {order:3;width:100%;justify-content:center}
   }
 }
 

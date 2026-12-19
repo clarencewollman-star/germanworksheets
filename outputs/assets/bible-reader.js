@@ -54,6 +54,49 @@
  let projection;
  let readerRange;
 
+ const placeKey = 'german-worksheets:bible-place';
+ let readingIndex;
+ let restoredScrollY;
+ let scrollTimer;
+
+ function savedPlace() {
+  try {
+   const place = JSON.parse(localStorage.getItem(placeKey));
+   if (ordered.some(book => book.id === place?.book && book.chapters.includes(place.chapter))) return place;
+  } catch {}
+ }
+
+ function rememberPlace(index) {
+  // Use the row index because some chapters repeat verse numbers.
+  readingIndex = index;
+  try {
+   localStorage.setItem(placeKey, JSON.stringify({book: currentBook.id, chapter: currentChapter, index}));
+  } catch {}
+ }
+
+ function rememberScroll() {
+  clearTimeout(scrollTimer);
+  scrollTimer = undefined;
+  if (!verseRows.length || projector.open || picker.open) return;
+  // Near either end of a chapter, the browser cannot center the requested verse.
+  if (window.scrollY === restoredScrollY) return;
+  restoredScrollY = undefined;
+  // Keep an explicitly chosen verse while it remains in view.
+  const chosen = verseRows[selectedRows[0]?.index]?.row.getBoundingClientRect();
+  if (chosen && chosen.bottom > 0 && chosen.top < innerHeight) return;
+  const index = verseRows[0].row.getBoundingClientRect().top >= 0 ? undefined :
+   verseRows.findIndex(({row}) => row.getBoundingClientRect().bottom >= innerHeight / 2);
+  if (index !== readingIndex) rememberPlace(index === -1 ? verseRows.length - 1 : index);
+ }
+
+ window.addEventListener('scroll', () => {
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(rememberScroll, 180);
+ });
+ window.addEventListener('pagehide', () => {
+  if (scrollTimer) rememberScroll();
+ });
+
  const scriptGlyphs = {'#':'', '$':'', '<':'sch', '`':'ch', '¤':'ck', 'µ':'tt', '{':'ff', '\\':'ll', '~':'tz'};
  const frakturGlyphs = {'¡':'ch', '¿':'ck', '|':'tz'};
 
@@ -112,6 +155,7 @@
   const changed = rows.length !== selectedRows.length || rows.some((row, index) =>
    row.index !== selectedRows[index].index || row.text !== selectedRows[index].text);
   selectedRows = rows;
+  if (changed && rows.length && rows[0].index !== readingIndex) rememberPlace(rows[0].index);
   // Keep the chapter still while reading. Retire the hint on the next visit.
   if(changed && rows.length>1 && !tip.hidden){
    try{localStorage.setItem(tipKey,'yes')}catch{}
@@ -539,6 +583,9 @@
  });
 
  async function render() {
+  clearTimeout(scrollTimer);
+  scrollTimer = undefined;
+  restoredScrollY = undefined;
   const revision = ++request;
   const book = currentBook;
   const chapter = currentChapter;
@@ -592,17 +639,23 @@
     fragment.append(row);
    }
    verses.replaceChildren(fragment);
-   const target = verseRows.find(verse => verse.number === linkedVerse)?.row;
+   status.hidden = true;
+   const target = focusLinkedVerse && linkedVerse !== undefined ?
+    verseRows.find(verse => verse.number === linkedVerse) : verseRows[readingIndex];
+   rememberPlace(target ? verseRows.indexOf(target) : undefined);
    if (target) {
-    target.dataset.linkedVerse = String(linkedVerse);
-    target.tabIndex = -1;
+    const {row, number} = target;
+    row.dataset.linkedVerse = String(number);
+    row.tabIndex = -1;
     if (focusLinkedVerse) {
-     target.focus({preventScroll: true});
-     target.scrollIntoView({block: 'center'});
+     await document.fonts.ready;
+     if (revision !== request) return;
+     if (linkedVerse !== undefined) row.focus({preventScroll: true});
+     row.scrollIntoView({block: 'center', behavior: 'instant'});
+     restoredScrollY = window.scrollY;
     }
    }
    focusLinkedVerse = false;
-   status.hidden = true;
   } catch {
    if (revision !== request) return;
    status.textContent = 'Could not load the chapter. Please reload the page.';
@@ -610,21 +663,29 @@
   }
  }
 
- function show(bookId, chapter, verse) {
+ function show(bookId, chapter, verse, index) {
   const book = ordered.find(book => book.id === bookId);
   currentBook = book || ordered[0];
   currentChapter = currentBook.chapters.includes(chapter) ? chapter : currentBook.chapters[0];
   linkedVerse = book && currentChapter === chapter ? verse : undefined;
-  focusLinkedVerse = linkedVerse !== undefined;
+  readingIndex = Number.isInteger(index) && index >= 0 ? index : undefined;
+  focusLinkedVerse = linkedVerse !== undefined || readingIndex !== undefined;
   render();
  }
 
  function showFromHash() {
+  if (!location.hash) {
+   const place = savedPlace();
+   show(place?.book, place?.chapter, undefined, place?.index);
+   return;
+  }
   const [book, chapter, verse] = location.hash.slice(1).split('/').map(Number);
   show(book, chapter, verse);
  }
 
  function navigate(book, chapter) {
+  // Back should return to the chapter we left, even after the saved place changes.
+  if (!location.hash) history.replaceState(history.state, '', '#' + currentBook.id + '/' + currentChapter);
   const hash = '#' + book + '/' + chapter;
   if (location.hash === hash) show(book, chapter);
   else location.hash = hash;

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><script src="assets/generated/theme.83c90c9eba70.js"></script><link rel="stylesheet" href="assets/generated/adminlte.min.f96a340f2a46.css"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Handwriting · German Worksheets</title>
-<link rel="stylesheet" href="assets/generated/handwriting.002140725910.css"><style id="page-layout"></style><link rel="stylesheet" href="assets/generated/fonts.66af5ca7de04.css"><link rel="stylesheet" href="assets/generated/app-theme.b8f4db5b474e.css"><link rel="stylesheet" href="assets/generated/feedback.9874dee8049e.css"><link rel="stylesheet" href="assets/generated/schoolbook.5a9bc11f9ce9.css">
+<link rel="stylesheet" href="assets/generated/handwriting.002140725910.css"><style id="page-layout"></style><link rel="stylesheet" href="assets/generated/fonts.66af5ca7de04.css"><link rel="stylesheet" href="assets/generated/app-theme.b8f4db5b474e.css"><link rel="stylesheet" href="assets/generated/feedback.9874dee8049e.css"><link rel="stylesheet" href="assets/generated/schoolbook.502126811e65.css">
 </head><body data-generator="handwriting"><main>
 <header class="screen"><a href="index.html" style="display:inline-block;margin-bottom:18px;color:#28583d;text-decoration:none;font-size:14px">← German Worksheets</a><h1>Handwriting</h1></header>
 <section class="controls screen">
@@ -8,7 +8,9 @@
 <div><label for="worksheet-type">Worksheet type</label><select id="worksheet-type" data-transient="alphabet"><option value="trace">Trace all words</option><option value="missing">Missing words</option></select></div>
 </div>
 <div id="alphabet-options" class="mt-3" hidden></div>
-<div id="worksheet-text" class="mt-3"><label for="source">Worksheet text</label><textarea id="source">Und Gott sprach: Es sammle sich das Wasser unter dem Himmel an besondere Örter, daß man das Trockene sehe. Und es geschah also.</textarea></div>
+<div id="worksheet-text" class="mt-3"><label for="source">Worksheet text</label><textarea id="source" aria-describedby="warning">Und Gott sprach: Es sammle sich das Wasser unter dem Himmel an besondere Örter, daß man das Trockene sehe. Und es geschah also.</textarea></div>
+<p id="warning" role="alert"></p>
+<button type="button" id="fit-size" hidden></button>
 <div class="actions">
 <div><label for="hand-font">Font</label><select id="hand-font"><option value="Hand">BW Hand Schrift</option><option value="Handschrift">Handschrift</option></select></div>
 <div><label for="size">Size</label><select id="size"><option value="small">Small</option><option value="medium" selected>Medium</option><option value="large">Large</option><option value="custom">Custom</option></select></div>
@@ -33,9 +35,10 @@
 </div>
 <div id="booklet-details" hidden>
 <label for="booklet-title">Cover title</label>
-<input id="booklet-title" type="text" maxlength="80" value="Mein Schreibheft">
+<input id="booklet-title" type="text" maxlength="80" value="Mein Schreibheft" data-remember>
 <label for="booklet-name">Student name</label>
-<input id="booklet-name" type="text" maxlength="50" placeholder="Leave empty for a name line">
+<input id="booklet-name" type="text" maxlength="50" placeholder="Leave empty for a name line" autocomplete="off" aria-describedby="name-note">
+<small id="name-note">Student names aren’t saved for next time.</small>
 </div>
 </div>
 <details class="gw-more"><summary>More options</summary>
@@ -46,12 +49,12 @@
 <div class="actions"><div><label for="preset-small">Small (pt)</label><input id="preset-small" type="number" min="16" max="120" value="30"></div><div><label for="preset-medium">Medium (pt)</label><input id="preset-medium" type="number" min="16" max="120" value="40"></div><div><label for="preset-large">Large (pt)</label><input id="preset-large" type="number" min="16" max="120" value="50"></div></div><p id="preset-status" role="status"></p>
 <details id="handwriting-codes"><summary>Edit handwriting codes</summary><p>Adjust special letter forms here. Editing the main text replaces these changes.</p><label for="encoded">Handwriting codes</label><textarea id="encoded" spellcheck="false"></textarea></details>
 <p>Print the downloaded PDF at Actual size / 100%.</p></details>
-<p id="warning" role="alert"></p><p id="status" class="status" role="status">Loading…</p>
+<p id="status" class="status" role="status">Loading…</p>
 <p id="booklet-print" hidden>The preview is in reading order. The PDF is ready to fold. Print on <strong id="booklet-stock"></strong> at <strong>100%</strong>, double-sided, flipping on the <strong>short edge</strong>. Leave the printer’s booklet mode off. Fold in half and staple.</p>
 </section><section id="pages" aria-label="Worksheet preview"></section>
 <script src="assets/generated/alphabet-controls.a0f280349be7.js"></script>
-<script src="assets/generated/settings.7bfc751534d0.js"></script><script src="assets/generated/handschrift-metrics.290155e0940e.js"></script><script src="assets/generated/font-conversion.bacadfe03c10.js"></script><script src="assets/generated/pdf.8c7c9d687e93.js"></script><script src="assets/generated/handwriting.cfb35faf72b5.js"></script><script src="assets/generated/packet-bridge.f29d8ccbda29.js"></script></main>
+<script src="assets/generated/settings.4b71733c499f.js"></script><script src="assets/generated/handschrift-metrics.290155e0940e.js"></script><script src="assets/generated/font-conversion.bacadfe03c10.js"></script><script src="assets/generated/pdf.8c7c9d687e93.js"></script><script src="assets/generated/handwriting.ddfc3bdd546a.js"></script><script src="assets/generated/packet-bridge.f29d8ccbda29.js"></script></main>
 <script src="assets/generated/bible-passage-import.e02f8f197f34.js" data-input="source"></script>
 <script src="assets/generated/analytics.80c3cd888504.js"></script><script src="assets/generated/app-shell.c8538d96536c.js"></script>
-<script src="assets/generated/schoolbook.2b8306e2b7e2.js"></script>
-<script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script><script src="assets/generated/version.fcc4ec7ad847.js"></script><script src="assets/generated/update-check.3c11939acad8.js"></script><script src="assets/generated/feedback.8f238172d090.js"></script></body></html>
+<script src="assets/generated/schoolbook.f932b5008b7e.js"></script>
+<script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script><script src="assets/generated/version.71627c3ad555.js"></script><script src="assets/generated/update-check.3c11939acad8.js"></script><script src="assets/generated/feedback.8f238172d090.js"></script></body></html>

@@ -16,17 +16,18 @@
     .fibel-stories { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 16px; list-style: none; padding: 0; margin: 24px 0 0; }
     .fibel-stories li { margin: 0; }
     .fibel-stories .card { height: 100%; margin: 0; padding: 18px 20px; }
-    .fibel-story { display: flex; flex-flow: row wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; font-weight: 600; }
+    .fibel-story { display: flex; flex-flow: row wrap; align-items: baseline; align-content: center; justify-content: space-between; gap: 6px 16px; min-height: 44px; font-weight: 600; }
     .fibel-story span:last-child { font-size: .85rem; font-weight: 400; white-space: nowrap; }
-    .fibel-reading-card { display: flex; flex-direction: column; gap: 10px; }
+    .fibel-stories .fibel-reading-card { display: flex; flex-direction: column; gap: 4px; padding-block: 10px; }
     .fibel-reading-card .fibel-story { text-decoration: none; }
     .fibel-reading-card .fibel-story:hover { text-decoration: underline; }
-    .fibel-card-actions { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-    .fibel-handwriting-actions { padding-top: 8px; border-top: 1px solid var(--bs-border-color, #d9dee5); }
+    .fibel-card-actions { display: flex; flex-wrap: wrap; gap: 0 16px; }
+    .fibel-handwriting-actions { padding-top: 4px; border-top: 1px solid var(--bs-border-color, #d9dee5); }
     .fibel-draw-link { align-self: flex-start; font-size: .9rem; }
-    .fibel-downloads { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .fibel-downloads { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+    .fibel-draw-link, .fibel-downloads a, nav[aria-label="Fibel sections"] a { display: inline-flex; align-items: center; min-height: 44px; }
   </style>
-<link rel="stylesheet" href="assets/generated/schoolbook.5a9bc11f9ce9.css">
+<link rel="stylesheet" href="assets/generated/schoolbook.502126811e65.css">
 </head>
 <body>
 <main>
@@ -136,7 +137,7 @@
 <script src="assets/generated/fibel-projector.b8f9a3d14a3d.js"></script>
 <script src="assets/generated/analytics.80c3cd888504.js"></script><script src="assets/generated/app-shell.c8538d96536c.js"></script>
 <script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script>
-<script src="assets/generated/version.fcc4ec7ad847.js"></script>
+<script src="assets/generated/version.71627c3ad555.js"></script>
 <script src="assets/generated/update-check.3c11939acad8.js"></script>
 <script src="assets/generated/feedback.8f238172d090.js"></script>
 </body>

@@ -4,7 +4,7 @@
  const key='german-worksheets:settings:v1:'+location.pathname+(embedded?':packet':'');
  const fallbackPage=document.currentScript.dataset.settingsFallback;
  const controls=[...document.querySelectorAll('select[id],input[id],textarea[id]')].filter(el=>
-  el.tagName==='SELECT'||['number','checkbox','radio','range','color'].includes(el.type)||
+  el.tagName==='SELECT'||['number','checkbox','radio','range','color'].includes(el.type)||el.hasAttribute('data-remember')||
   (el.tagName==='TEXTAREA'&&!embedded&&!['encoded','output'].includes(el.id))
  ).filter(el=>!el.id.startsWith('preset-') && !(embedded&&['orientation','verse-mode'].includes(el.id)));
  let saved={};

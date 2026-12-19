@@ -88,7 +88,7 @@
     const actionRow = one('#hand-font').closest('.actions');
     actionRow.classList.add('book-fields');
     work.insertAdjacentHTML('beforeend',`<section class="book-preview" aria-label="Live worksheet">
-      <div class="book-bar screen"><h2>Page preview</h2>
+      <div class="book-bar screen"><h2 tabindex="-1">Page preview</h2>
         <div class="page-steps">
           <button type="button" aria-label="Previous page">${back}</button>
           <span aria-live="polite"></span>
@@ -101,6 +101,13 @@
     const desk = one('.book-desk');
     desk.append(pages);
     pages.tabIndex = -1;
+    const previewHeading = one('.book-preview h2');
+    one('.book-save a').addEventListener('click',event=>{
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      previewHeading.focus({preventScroll:true});
+      previewHeading.scrollIntoView({block:'start'});
+    });
     status.classList.add('screen');
     one('.book-preview').append(status);
     const steps = one('.page-steps');
@@ -109,8 +116,20 @@
     const large = document.createElement('dialog');
     large.className = 'book-large screen';
     large.setAttribute('aria-label','Enlarged worksheet');
-    large.innerHTML = '<div class="book-bar"><button type="button" class="close-large">Close ×</button></div><div class="large-sheet"></div>';
+    large.innerHTML = `<div class="book-bar">
+      <button type="button" class="sheet-zoom">Zoom in</button>
+      <span class="sheet-label">Handwriting</span>
+      <button type="button" class="close-large">Close ×</button>
+    </div><div class="large-sheet" tabindex="0" role="region" aria-label="Worksheet page"></div>`;
     document.body.append(large);
+    const sheet = large.querySelector('.large-sheet');
+    const zoom = large.querySelector('.sheet-zoom');
+    function setZoom(enlarged) {
+      sheet.classList.toggle('zoomed',enlarged);
+      zoom.textContent = enlarged ? 'Fit width' : 'Zoom in';
+      sheet.scrollTo(0,0);
+    }
+    zoom.onclick = ()=>setZoom(!sheet.classList.contains('zoomed'));
     let current = 0;
     function update() {
       const count = pages.childElementCount;
@@ -126,19 +145,20 @@
       expand.disabled = !count;
       if (large.open) {
         if (!count) return large.close();
-        large.querySelector('.large-sheet').replaceChildren(pages.children[current].cloneNode(true));
-        large.scrollTo(0,0);
+        sheet.replaceChildren(pages.children[current].cloneNode(true));
+        sheet.scrollTo(0,0);
       }
     }
     prev.onclick = ()=>{ current--; update() };
     next.onclick = ()=>{ current++; update() };
     expand.onclick = ()=>{
       large.querySelector('.book-bar').prepend(steps);
+      setZoom(false);
       large.showModal();
       update();
     };
     large.querySelector('.close-large').onclick = ()=>large.close();
-    large.onclose = ()=>{expand.before(steps);large.querySelector('.large-sheet').replaceChildren()};
+    large.onclose = ()=>{expand.before(steps);sheet.replaceChildren()};
     new MutationObserver(update).observe(pages,{childList:true});
     controls.addEventListener('change',()=>{current=0;update()},true);
     controls.addEventListener('input',()=>{current=0;update()},true);

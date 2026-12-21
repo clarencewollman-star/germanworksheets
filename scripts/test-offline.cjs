@@ -12,6 +12,8 @@ const types = {'.js':'text/javascript','.html':'text/html; charset=utf-8','.css'
   '.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
 const counts = [];
 const hits = {};
+const proxyTag = '<script\n    src="https://webstats.wardenhb.com/api/script.js?siteId=bf117de5904c"\n    defer\n></script>';
+let proxyEnabled = true;
 let interrupt = '', disconnected = false, revision = '';
 let newHome;
 const server = http.createServer((req,res) => {
@@ -32,6 +34,9 @@ const server = http.createServer((req,res) => {
   res.setHeader('Content-Type',types[path.extname(file)] || 'application/octet-stream');
   if (name === '/sw.js' && revision) return res.end(revision);
   if (newHome && (name === '/' || name === '/index.html')) return res.end(newHome);
+  if (proxyEnabled && name.endsWith('.html')) {
+    return res.end(fs.readFileSync(file,'utf8').replace('</head>',proxyTag+'</head>'));
+  }
   res.end(fs.readFileSync(file));
 });
 
@@ -79,10 +84,13 @@ async function run(browser,origin) {
   assert.equal(hits['/assets/bible-1912/1.js'],1);
   const keys = await p.evaluate(async () => (await (await caches.open('gw-public-v1')).keys()).map(r=>r.url));
   assert.equal(keys.length,entries.length+1);
+  assert(await p.evaluate(async tag => (await (await fetch('/index.html')).text()).includes(tag),proxyTag));
   assert(!keys.some(url => /\/admin\b|\/test\.|\/api\/|\/songs\/|\/fibel\.html/.test(url)));
   console.log('PASS interrupted initial download and resume');
   await offline(c,true);
   await p.goto(origin+'/');
+  assert.equal(await p.locator('script[src*="webstats."]').count(),0);
+  console.log('PASS verified production pages, no counter request offline');
   assert(await p.evaluate(async () => {
     const fonts = await Promise.all(['Hand','Fraktur','Handschrift'].map(f=>document.fonts.load('32px '+f)));
     return fonts.every(f=>f.length && f.every(face=>face.status==='loaded'));
@@ -148,9 +156,12 @@ async function run(browser,origin) {
   assert(!JSON.stringify(counts).includes('Äpfeln'));
   console.log('PASS offline analytics replay');
   const first = entries.find(row=>row[0]==='/index.html');
+  // Neither the plain page nor the proxy version may contain other changes.
+  newHome = fs.readFileSync(path.join(root,'index.html'),'utf8').replace('</head>',proxyTag+'</head>')+'unexpected';
   revision = worker.replace(first[1],'0'.repeat(64));
   await p.evaluate(async () => (await navigator.serviceWorker.ready).update());
-  await p.waitForFunction(() => document.querySelector('.gw-storage').textContent.includes('paused'));
+  await p.waitForFunction(() => document.querySelector('.gw-storage').textContent.includes('File mismatch'));
+  proxyEnabled = false;
   await offline(c,true);
   assert((await p.goto(origin+'/')).fromServiceWorker());
   await state('Using offline');

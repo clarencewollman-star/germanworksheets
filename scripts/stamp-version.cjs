@@ -70,11 +70,17 @@ for(const dir of ['alphabet-reader','doppellaute-reader','bible-1912']){
   if(/\.(png|jpg|js)$/.test(name))offline.add('assets/'+dir+'/'+name);
  }
 }
+// The public reverse proxy inserts this exact tag before </head>. Pin both
+// complete representations without adding the counter to any source page.
+const statsTag='<script\n    src="https://webstats.wardenhb.com/api/script.js?siteId=bf117de5904c"\n    defer\n></script>';
+const digest=data=>crypto.createHash('sha256').update(data).digest('hex');
 const entries=[...offline].map(name=>{
  const bytes=fs.readFileSync(path.join(root,name));
- return ['/'+name,crypto.createHash('sha256').update(bytes).digest('hex'),bytes.length];
+ const entry=['/'+name,digest(bytes),bytes.length];
+ if(pages.has(name))entry.push(digest(bytes.toString('utf8').replace('</head>',statsTag+'</head>')));
+ return entry;
 });
-const release={version,tools:pages.size-1,entries};
+const release={version,tools:pages.size-1,entries,statsTag};
 fs.writeFileSync(path.join(root,'sw.js'),'const release = '+JSON.stringify(release)+';\n'+
  fs.readFileSync(path.join(__dirname,'offline-worker.js'),'utf8'));
 console.log(release.tools+' offline tools, '+entries.length+' files, '+entries.reduce((sum,e)=>sum+e[2],0)+' bytes');

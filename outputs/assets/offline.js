@@ -117,7 +117,8 @@
     }
     if (waiting) lines.push('Close all German Worksheets tabs to use the update next time.');
     else if (issue && (ready || off)) lines.push(issue);
-    if (issue === 'More storage needed') lines.push('Free up space on this device and try again.');
+    if (issue === 'File mismatch') lines.push('A file on the server differs from this release. Try again in a few minutes.');
+    else if (issue === 'More storage needed') lines.push('Free up space on this device and try again.');
     else if (!off && !ready && !waiting && issue) lines.push('Reconnect to resume or try again.');
     storage.textContent = lines.join('\n');
     check.disabled = checking || waiting || !!progress;
@@ -157,7 +158,8 @@
     } else {
       partial = data;
       progress = '';
-      issue = data.state === 'full' ? 'More storage needed' : 'Download paused';
+      issue = data.state === 'full' ? 'More storage needed' :
+        data.state === 'mismatch' ? 'File mismatch' : 'Download paused';
     }
     render();
   });

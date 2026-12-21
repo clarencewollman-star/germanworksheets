@@ -2,8 +2,9 @@
 // One cache, content-addressed entries. The active worker keeps its own index
 // until the complete replacement activates after the last old tab closes.
 const store = 'gw-public-v1';
-const files = new Map(release.entries.map(([path, hash, bytes]) =>
-  [path, {hash, bytes, key: location.origin + path + '?gw=' + hash + '&bytes=' + bytes}]));
+const files = new Map(release.entries.map(([path, hash, bytes, proxyHash]) =>
+  [path, {hash, bytes, proxyHash, key: location.origin + path + '?gw=' + hash + '&bytes=' + bytes +
+    (proxyHash ? '&proxy=' + proxyHash : '')}]));
 const aliases = {'/':'/index.html', '/bingo':'/bingo-generator.html', '/bibel':'/bibel.html'};
 const total = release.entries.reduce((sum, entry) => sum + entry[2], 0);
 const stamp = location.origin + '/.gw-ready-' + release.version;
@@ -37,7 +38,9 @@ async function prepare(cache) {
       const data = await response.clone().arrayBuffer();
       const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
       const hash = Array.from(digest, b => b.toString(16).padStart(2,'0')).join('');
-      if (hash !== file.hash) throw Error('Unexpected contents for ' + url);
+      if (hash !== file.hash && hash !== file.proxyHash) {
+        throw new DOMException('Unexpected contents for ' + url, 'DataError');
+      }
       await cache.put(file.key, response);
       bytes += file.bytes;
       await progress();
@@ -50,7 +53,9 @@ async function prepare(cache) {
       await cache.put(stamp, new Response(String(Date.now())));
   } catch (error) {
     controller.abort();
-    await notify(error.name === 'QuotaExceededError' ? 'full' : 'paused', {bytes});
+    const state = error.name === 'QuotaExceededError' ? 'full' :
+      error.name === 'DataError' ? 'mismatch' : 'paused';
+    await notify(state, {bytes});
     throw error;
   }
 }
@@ -87,6 +92,18 @@ self.addEventListener('message', event => {
   if (event.data === 'gw-status') event.waitUntil(status());
 });
 
+// Keep the server's traffic counter online. Offline pages should never wait
+// for its external script. Only edit a copy of an already verified response.
+async function serve(file, request) {
+  const hit = await caches.match(file.key, {cacheName:store}).catch(() => null);
+  if (!hit) return fetch(request);
+  if (!file.proxyHash || navigator.onLine !== false) return hit;
+  const headers = new Headers(hit.headers);
+  headers.delete('Content-Encoding');
+  headers.delete('Content-Length');
+  return new Response((await hit.text()).replace(release.statsTag, ''), {headers});
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || request.headers.has('Range')) return;
@@ -99,6 +116,5 @@ self.addEventListener('fetch', event => {
   // Query parameters such as packet=1 belong to the page, not its file.
   const file = files.get(aliases[url.pathname] || url.pathname);
   if (!file) return;
-  event.respondWith(caches.match(file.key, {cacheName:store}).catch(() => null)
-    .then(hit => hit || fetch(request)));
+  event.respondWith(serve(file, request));
 });

@@ -9,3 +9,4 @@ __pycache__/
 *.sqlite3*
 outputs/assets/generated/
 outputs/assets/release.json
+outputs/sw.js

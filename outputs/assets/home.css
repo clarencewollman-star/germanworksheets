@@ -1,20 +1,27 @@
 /* Illustrated directory, only used on the homepage. */
 @media screen {
-  .schoolbook .gw-home .home-heading {
-    width:100%;
-    position:relative;display:flex;align-items:center;isolation:isolate;overflow:hidden;
-    height:114px;background:var(--gw-bg);margin:0 auto 22px;border-bottom:1px solid var(--hairline);
+  .gw-home-page .app-header .container-fluid {flex-wrap:nowrap}
+  .home-art {
+    display:flex;align-items:center;justify-content:flex-end;flex:1;min-width:0;
+    container:header-art / inline-size;height:46px;pointer-events:none;
   }
-  .schoolbook .gw-home .home-heading h1 {
-    font:700 clamp(32px,3.5vw,48px)/1.12 var(--book-title);letter-spacing:-1.3px;
+  .home-art img {
+    width:min(100%,112px);height:54px;object-fit:contain;object-position:right;
+    filter:url(#rose-paper) brightness(1.32);
   }
-  .schoolbook .gw-home .home-heading h1 {font-size:min(3.8cqw,46px);flex-shrink:0;margin:0}
-  .home-heading img {position:absolute;width:190px;height:100%;object-fit:contain;right:2%;mix-blend-mode:multiply}
   .pen-sample {
-    width:35%;margin-inline:auto 23%;white-space:pre;
-    color:#8b99a4;transform:rotate(-3deg);opacity:.74;
+    width:min(66%,280px);margin-inline:auto;white-space:pre;
+    color:#fff3d7;transform:rotate(-1.5deg);
   }
-  html[data-bs-theme=dark] .home-heading img {mix-blend-mode:normal;filter:url(#rose-paper) brightness(1.28)}
+  .home-art .ruled path {stroke:#8ca8c2;opacity:.66}
+  .home-art .ruled .baseline {stroke:#efbe69;opacity:.88}
+  @container header-art (max-width:360px) {
+    .pen-sample {display:none}
+  }
+  @container header-art (max-width:44px) {
+    .home-art img {display:none}
+  }
+  .gw-home .visually-hidden + .gw-home-directory {padding-top:20px}
   .schoolbook .gw-home-directory {width:100%;display:grid;gap:24px;grid-template-columns:repeat(3,minmax(0,1fr))}
   .book-column {display:flex;flex-direction:column;gap:22px}
   .schoolbook .gw-home .gw-tool-group {margin:0;display:block;width:100%;break-inside:avoid;vertical-align:top}
@@ -92,17 +99,12 @@
   .letter-projector {background:#f0e5d7}
   .project {background:#fffbf2;border-block:4px solid #4b5c6e;padding:2px 10%;font-size:31cqw}
   @container (max-width:1030px) {
-    .pen-sample {display:none}
-    .schoolbook .gw-home .home-heading h1 {font-size:36px}
     .schoolbook .gw-home-directory {display:block;columns:2;column-gap:20px}
     .schoolbook .gw-home .gw-tool-group {display:inline-block;margin-bottom:22px}
     .book-column {display:contents}
   }
   @container (max-width:670px) {
     .schoolbook .gw-home-directory {columns:1}
-    .schoolbook .gw-home .home-heading {height:96px;margin-bottom:18px}
-    .schoolbook .gw-home .home-heading h1 {font-size:clamp(26px,8.3cqw,32px);max-width:54%}
-    .home-heading img {width:min(42%,160px);right:0}
     .schoolbook .gw-home .tool {min-height:90px;gap:10px;padding-right:8px}
     .schoolbook .gw-home .tool h3 {font-size:15px}
     .schoolbook .gw-home .gw-tool-group h2 {font-size:20px}

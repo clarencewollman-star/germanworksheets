@@ -11,19 +11,23 @@
   else setupWriting();
 
   function decorateDirectory() {
-    // BW Hand Schrift uses the red writing line as its alphabetic baseline.
-    // Scale the lettering and guides together, using the worksheet's em offsets.
-    function ruledSample(plain,width) {
-      return `<svg class="ruled" viewBox="0 -124 ${width} 180" aria-hidden="true">
-        <path d="M0 -80H${width} M0 46.6H${width}"/>
-        <path d="M0 -31H${width}" stroke-dasharray="8 8"/>
+    // Each script has its own worksheet guide positions at 100 units per em.
+    function ruledSample(plain,width,font='Hand') {
+      const handschrift = font === 'Handschrift';
+      const encode = handschrift ? convertHandschrift : convert;
+      const [top,mid,bottom] = handschrift ? [-60,-21.4,38.1] : [-80,-31,46.6];
+      const height = handschrift ? 140 : 180;
+      return `<svg class="ruled" viewBox="0 ${handschrift ? -96 : -124} ${width} ${height}" aria-hidden="true">
+        <path d="M0 ${top}H${width} M0 ${bottom}H${width}"/>
+        <path d="M0 ${mid}H${width}" stroke-dasharray="8 8"/>
         <path class="baseline" d="M0 0H${width}"/>
-        <text x="${width/2}" y="0" font-family="Hand" font-size="100" text-anchor="middle"
-          font-kerning="none" font-variant-ligatures="none" fill="currentColor">${plain.split(' ').map(word=>convert(word)).join(' ')}</text>
+        <text x="${width/2}" y="0" font-family="${font}" font-size="100" text-anchor="middle"
+          font-kerning="none" font-variant-ligatures="none" fill="currentColor">${encode(plain)}</text>
       </svg>`;
     }
+    one('.app-header .container-fluid').append(one('.home-art'));
     const pen = one('.pen-sample');
-    pen.innerHTML = ruledSample(pen.textContent, 1020);
+    pen.innerHTML = ruledSample(pen.textContent, 810, 'Handschrift');
     const samples = {
       'handwriting-worksheet-generator': ruledSample('Liebe',294),
       'alphabet-handwriting': ruledSample('A a',250),

@@ -4,6 +4,7 @@
   const settings = get('settings');
   const preview = get('preview');
   const save = get('save');
+  const worksheets = get('worksheets');
   const status = get('status');
   const error = get('error');
   const width = 612, height = 792;
@@ -54,6 +55,18 @@
     get('count').labels[0].textContent = isAlphabet ? 'Letter families' : 'Sound families';
     get('count').querySelector('option[value="all"]').textContent = count === activePool().length
       ? (isAlphabet ? 'All 26 letters' : 'All sounds') : 'All selected';
+    const all = get('count').value === 'all';
+    get('quantity').hidden = all;
+    worksheets.disabled = all;
+    const perSheet = Number(get('count').value);
+    if (!all && worksheets.validity.valid && worksheets.valueAsNumber > 1 && count >= perSheet) {
+      const unit = isAlphabet ? 'letter' : 'sound';
+      const note = count === perSheet
+        ? `Select more ${unit}s for different groups.`
+        : `All selected ${unit}s are used before any repeat.`;
+      get('help').textContent = `${worksheets.value} worksheets with ${perSheet} ${unit} families each. ${note}`;
+      return;
+    }
     const messages = {
       mixed: 'Each family has a picture and the same letter in uppercase and lowercase in both fonts.',
       all: 'Each family has a picture and the same letter in uppercase and lowercase in all four fonts.'
@@ -93,9 +106,41 @@
     return shuffled;
   }
 
-  function makeFamilies(pool, count, fonts) {
+  function worksheetGroups(pool, count, quantity) {
+    const uses = new Map(pool.map(entry => [entry, 0]));
+    const seen = new Set();
+    return Array.from({length: quantity}, () => {
+      // Shuffle ties, then use the least-practiced letters first.
+      const candidates = shuffle(pool).sort((a, b) => uses.get(a) - uses.get(b));
+      const group = [];
+      // Visit only as many combinations as needed to find a new group.
+      function choose(start) {
+        if (group.length === count) {
+          const key = group.map(entry => entry.key).sort().join(',');
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        }
+        for (let i = start; i <= candidates.length - (count - group.length); i++) {
+          group.push(candidates[i]);
+          if (choose(i + 1)) return true;
+          group.pop();
+        }
+        return false;
+      }
+      if (!choose(0)) {
+        // Small selections may have fewer possible groups than worksheets.
+        seen.clear();
+        choose(0);
+      }
+      for (const entry of group) uses.set(entry, uses.get(entry) + 1);
+      return shuffle(group);
+    });
+  }
+
+  function makeFamilies(entries, fonts) {
     const clueTypes = new Map();
-    return shuffle(pool).slice(0, count).map(({forms, pictures, repeatPicture}) => {
+    return entries.map(({forms, pictures, repeatPicture}) => {
       const cards = fonts.flatMap(font => forms.map(text => ({font, text})));
       cards.push({picture: pictures[Math.floor(Math.random() * pictures.length)], repeatPicture});
       let choices = clueTypes.get(cards.length);
@@ -303,7 +348,7 @@
     });
   }
 
-  function addPage(pages, caption, paint, role = 'student') {
+  function addPage(pages, caption, paint, previewScale, role = 'student') {
     const canvas = document.createElement('canvas');
     canvas.width = width * 3;
     canvas.height = height * 3;
@@ -317,14 +362,32 @@
     const label = document.createElement('figcaption');
     label.textContent = caption;
     const copy = document.createElement('canvas');
-    copy.width = width * 1.5;
-    copy.height = height * 1.5;
+    copy.width = width * previewScale;
+    copy.height = height * previewScale;
     copy.getContext('2d').drawImage(canvas, 0, 0, copy.width, copy.height);
     canvas.width = canvas.height = 1;
     copy.setAttribute('role', 'img');
     copy.setAttribute('aria-label', caption);
     figure.append(label, copy);
     preview.append(figure);
+  }
+
+  function layoutWorksheet(entries, fonts, all) {
+    const families = makeFamilies(entries, fonts);
+    const batches = [];
+    // For the entire alphabet, use the largest groups that fit with their cards.
+    for (let start = 0; start < families.length;) {
+      const remaining = families.length - start;
+      const sizes = [6, 5, 4, 3, 2, 1].filter(size => size <= remaining);
+      const layoutFor = size => makeLayout(families.slice(start, start + size).map(family => family.length));
+      let batchSize = sizes.find(size => all ? layoutFor(size).cutoutsOnPage : layoutFor(size).familiesFit);
+      // Avoid a single-family remainder when a larger request can form two groups.
+      if (!all && batchSize > 2 && remaining - batchSize === 1) batchSize--;
+      const group = families.slice(start, start + batchSize);
+      batches.push({group, layout: layoutFor(batchSize), cutouts: shuffle(group.flatMap(family => family.slice(1)))});
+      start += batchSize;
+    }
+    return batches;
   }
 
   form.addEventListener('submit', async event => {
@@ -344,26 +407,16 @@
       const font = get('font').value;
       const fonts = fontSets[font] || [font];
       const answer = get('key').checked;
-      const families = makeFamilies(pool, count, fonts);
-      // For the entire alphabet, use the largest groups that fit with their cards.
-      const groupSizes = [6, 5, 4, 3, 2, 1];
-      const batches = [];
-      for (let start = 0; start < families.length;) {
-        const remaining = families.length - start;
-        const sizes = groupSizes.filter(size => size <= remaining);
-        const layoutFor = size => makeLayout(families.slice(start, start + size).map(family => family.length));
-        let batchSize = sizes.find(size => all ? layoutFor(size).cutoutsOnPage : layoutFor(size).familiesFit);
-        // Avoid a single-family remainder when a larger request can form two groups.
-        if (!all && batchSize > 2 && remaining - batchSize === 1) batchSize--;
-        const group = families.slice(start, start + batchSize);
-        batches.push({group, layout: layoutFor(batchSize), cutouts: shuffle(group.flatMap(family => family.slice(1)))});
-        start += batchSize;
-      }
+      const quantity = all ? 1 : worksheets.valueAsNumber;
+      const groups = all ? [shuffle(pool)] : worksheetGroups(pool, count, quantity);
+      const batches = groups.flatMap(entries => layoutWorksheet(entries, fonts, all));
+      const pictureKeys = new Set(batches.flatMap(batch => batch.group.flat())
+        .filter(card => card.picture).map(card => card.picture));
       const images = new Map();
-      status.textContent = 'Creating worksheet…';
+      status.textContent = batches.length > 1 ? 'Creating worksheets…' : 'Creating worksheet…';
       await Promise.all([
         ...fonts.map(family => document.fonts.load('58px ' + family)),
-        ...families.flatMap(family => family.filter(card => card.picture)).map(async ({picture}) => {
+        ...Array.from(pictureKeys, async picture => {
           const image = new Image();
           image.src = readerPictures[picture];
           await image.decode();
@@ -372,28 +425,35 @@
       ]);
 
       const pages = [];
+      const pageCount = batches.reduce((n, batch) => n + (batch.layout.cutoutsOnPage ? 1 : 2) + Number(answer), 0);
+      // Limit preview memory for class sets. The printed pages stay at full resolution.
+      const previewScale = pageCount <= 12 ? 1.5 : pageCount <= 30 ? 1 : .65;
       for (const [index, {group, layout, cutouts}] of batches.entries()) {
+        if (batches.length > 1) status.textContent = `Creating worksheet ${index + 1} of ${batches.length}…`;
         const suffix = batches.length > 1 ? ` ${index + 1}` : '';
         const caption = 'Worksheet' + suffix + (layout.cutoutsOnPage ? ' and cut-out cards' : '');
         addPage(pages, caption, ctx => {
           paintFamilies(ctx, group, images, layout, false);
           if (layout.cutoutsOnPage) paintCutouts(ctx, cutouts, images, layout);
-        });
+        }, previewScale);
         if (!layout.cutoutsOnPage) addPage(pages, 'Cut-out cards' + suffix,
-          ctx => paintCutouts(ctx, cutouts, images, layout));
+          ctx => paintCutouts(ctx, cutouts, images, layout), previewScale);
         if (batches.length > 1) await new Promise(resolve => setTimeout(resolve, 0));
       }
       if (answer) {
         for (const [index, {group, layout}] of batches.entries()) {
           const suffix = batches.length > 1 ? ` ${index + 1}` : '';
-          addPage(pages, 'Answer key' + suffix, ctx => paintFamilies(ctx, group, images, layout, true), 'answer');
+          addPage(pages, 'Answer key' + suffix, ctx => paintFamilies(ctx, group, images, layout, true), previewScale, 'answer');
+          if (batches.length > 1) await new Promise(resolve => setTimeout(resolve, 0));
         }
       }
       pdf = GermanPDF.fromPages(pages);
       pdfTitle = title;
       preview.hidden = false;
       const cutoutCount = batches.reduce((total, batch) => total + batch.cutouts.length, 0);
-      status.textContent = `${count} ${entryName} ${count === 1 ? 'family' : 'families'} · ${cutoutCount} cut-out cards · ${pages.length} ${pages.length === 1 ? 'page' : 'pages'}`;
+      const summary = quantity > 1 ? `${quantity} worksheets · ${count} ${entryName} families each`
+        : `${count} ${entryName} ${count === 1 ? 'family' : 'families'}`;
+      status.textContent = `${summary} · ${cutoutCount} cut-out cards · ${pages.length} ${pages.length === 1 ? 'page' : 'pages'}`;
     } catch (failure) {
       clearResult();
       error.textContent = failure.message || 'Could not create the worksheet. Please try again.';

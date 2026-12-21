@@ -1,5 +1,6 @@
 """Isolated integration tests; never touches the deployed inbox."""
 import base64
+from datetime import datetime, timedelta, timezone
 import io
 import json
 import os
@@ -84,6 +85,16 @@ with tempfile.TemporaryDirectory() as directory:
         assert {p['page'] for p in analytics['pages']} == {'home','handwriting'}
         assert call('analytics/event', home_view)[0] == 200  # signed-in admin is excluded
         assert call('analytics?days=7')[1] == analytics
+        yesterday = (datetime.now(timezone.utc).date() - timedelta(days=1)).isoformat()
+        delayed = dict(home_view, day=yesterday, receipt='a'*32)
+        for invalid in [dict(delayed, day='2099-12-31'), dict(delayed, day=None),
+                        dict(delayed, receipt='private'), dict(delayed, name='student')]:
+            assert call('analytics/event', invalid, authorized=False)[0] == 400
+        for _ in range(2):
+            assert call('analytics/event', delayed, authorized=False)[0] == 200
+        analytics = call('analytics?days=7')[1]
+        assert analytics['daily'][-2]['view'] == analytics['daily'][-2]['visit'] == 1
+        assert analytics['totals']['view'] == 3
         assert call('analytics?days=9999')[0] == 400
         assert call('analytics?days=7&days=30')[0] == 400
         metadata = {'sourceFolder':'C:/Music/Meine Melodien','files':[

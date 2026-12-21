@@ -1,5 +1,6 @@
 """Anonymous, daily aggregate usage counters. No visitor records or identifiers."""
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+import re
 
 
 PAGES = {
@@ -22,11 +23,25 @@ def initialize(db):
         day TEXT NOT NULL, page TEXT NOT NULL, event TEXT NOT NULL,
         count INTEGER NOT NULL CHECK(count >= 0), PRIMARY KEY(day, page, event)
     ) WITHOUT ROWID''')
+    # One-use replay protection for delayed counts. No link to a visitor or tool.
+    db.execute('''CREATE TABLE IF NOT EXISTS analytics_receipts (
+        receipt TEXT PRIMARY KEY, day TEXT NOT NULL
+    ) WITHOUT ROWID''')
+    db.execute('CREATE INDEX IF NOT EXISTS receipt_days ON analytics_receipts(day)')
 
 
 def validate(data):
     """Reject arbitrary strings/keys (including URLs, filenames or user text)."""
-    if set(data) != {'page', 'event', 'visit'}:
+    if set(data) == {'page', 'event', 'visit', 'day', 'receipt'}:
+        if not isinstance(data['receipt'], str) or not re.fullmatch('[a-f0-9]{32}', data['receipt']):
+            return False
+        try:
+            day = date.fromisoformat(data['day'])
+        except (TypeError, ValueError):
+            return False
+        if day.isoformat() != data['day'] or not 0 <= (today() - day).days < max(RANGES):
+            return False
+    elif set(data) != {'page', 'event', 'visit'}:
         return False
     page, event, visit = data['page'], data['event'], data['visit']
     if not isinstance(page, str) or page not in PAGES or type(visit) is not bool:
@@ -55,7 +70,13 @@ def today():
 
 
 def record(db, data):
-    day = today().isoformat()
+    day = data.get('day', today().isoformat())
+    if 'receipt' in data:
+        cutoff = (today() - timedelta(days=max(RANGES))).isoformat()
+        db.execute('DELETE FROM analytics_receipts WHERE day <= ?', (cutoff,))
+        if not db.execute('INSERT OR IGNORE INTO analytics_receipts VALUES (?, ?)',
+                          (data['receipt'], day)).rowcount:
+            return
     events = [data['event']]
     if data['visit']:
         events.append('visit')

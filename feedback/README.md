@@ -23,6 +23,8 @@ The inbox supports unread count, status, permanent deletion, and an Email sender
 
 Open **Website analytics** from `/admin` after signing in. Daily UTC totals are stored in the existing persistent database and survive updates; there is nothing else to configure. The dashboard shows estimated visits, page views, manual worksheet creations, PDF export/open actions, Word/PowerPoint exports, song starts, and projections, with date ranges and per-tool rankings. Counts start when this release is deployed, not retroactively. Visits are estimated per browser tab after 30 minutes of inactivity, not distinct people. Signed-in admins, embedded packet previews, test directory/admin pages, common bots and supported privacy opt-outs are excluded. No analytics cookies, IP addresses, visitor identifiers, filenames, text, verse references, or URLs are saved; a session-local activity timestamp stays in the browser. Direct Fibel PDF links are counted when clicked, and a download/open count does not prove a physical print or completed device save. Ordinary reverse-proxy/server access logs are separate from analytics.
 
+When offline, the browser stores unsent counts with the UTC day, tool, action and estimated visit flag. It sends them when the site is open online again. A random single-use receipt prevents duplicate retries. The server accepts dates within the dashboard’s 365-day range and keeps receipts separately from totals. Clearing browser data before reconnecting loses pending counts.
+
 ## Local development
 
 Install Python and Pillow, then run `python feedback/local.py`. Open http://127.0.0.1:8080/admin and use the code printed in the terminal. Local data is in tmp/feedback-local. Static file previews cannot send feedback.

@@ -7,6 +7,13 @@
   open.type = 'button';
   open.className = 'btn btn-primary feedback-nav-button';
   open.textContent = 'Suggestions, Feedback & Bug Reports';
+  function connection() {
+    open.disabled = !navigator.onLine;
+    open.textContent = navigator.onLine ? 'Suggestions, Feedback & Bug Reports' : 'Feedback requires internet';
+  }
+  window.addEventListener('online', connection);
+  window.addEventListener('offline', connection);
+  connection();
   item.append(open);
   menu.append(item);
 

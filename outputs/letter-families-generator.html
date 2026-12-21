@@ -14,8 +14,10 @@
     .family-heading h1 { font: bold clamp(28px, 4.5vw, 38px)/1.15 var(--book-title); margin: 6px 0; letter-spacing: -.8px; }
     .family-heading p { margin: 0; }
     .family-settings { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); }
-    .family-fields { display: grid; gap: 14px; grid-template-columns: 1.1fr 1fr .9fr; }
+    .family-fields { display: grid; gap: 14px; grid-template-columns: 1.15fr 1fr .75fr .6fr; align-items: end; }
     .family-fields > div { min-width: 0; }
+    .family-fields :is(select, input) { width: 100%; }
+    .family-fields:has(#family-quantity[hidden]) > div:nth-child(3) { grid-column: span 2; }
     .family-settings details { border-block: 1px solid var(--hairline); }
     .family-settings summary { color: var(--gw-link); }
     .family-settings .actions { align-items: center; gap: 10px; }
@@ -33,17 +35,25 @@
     #family-preview figcaption { font: bold 18px/1.3 var(--book-title); }
     #family-preview canvas { display: block; width: 100%; height: auto; box-shadow: 0 2px 8px #17253520; margin-top: 10px; }
     #family-preview[hidden] { display: none; }
-    @media (max-width: 780px) {
-      .family-fields { grid-template-columns: minmax(0,1fr); gap: 10px; }
+    @media (max-width: 960px) {
+      .family-fields { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
       .family-settings .btn { padding-inline: 10px; }
     }
     @media (max-width: 560px) {
+      .family-fields > div:nth-child(-n+2) { grid-column: span 2; }
       .family-heading { padding-right: 0; }
       .family-heading .family-example { width: 24%; top: auto; right: 4px; bottom: 26px; }
       .family-heading p { font-size: .95rem; width: 72%; }
     }
   </style>
-<link rel="stylesheet" href="assets/generated/schoolbook.502126811e65.css">
+<link rel="stylesheet" href="assets/generated/schoolbook.d2109c0fda61.css">
+<!-- offline:start -->
+<link rel="manifest" href="app.webmanifest">
+<meta name="theme-color" content="#193652">
+<meta name="apple-mobile-web-app-title" content="German Worksheets">
+<link rel="apple-touch-icon" href="assets/gw-180.png">
+<script defer src="assets/generated/offline.f7c22d02a754.js"></script>
+<!-- offline:end -->
 </head>
 <body>
 <main>
@@ -84,6 +94,10 @@
             <option value="all">All 26 letters</option>
           </select>
         </div>
+        <div id="family-quantity">
+          <label for="family-worksheets">Worksheets</label>
+          <input id="family-worksheets" type="number" inputmode="numeric" min="1" max="50" value="1" required>
+        </div>
       </div>
       <p id="family-help" class="mb-0"></p>
       <details>
@@ -97,8 +111,8 @@
       </details>
       <div><label><input type="checkbox" id="family-key"> Include answer key</label></div>
       <div class="actions">
-        <button class="primary" id="family-create" type="submit">Create worksheet</button>
-        <button type="button" id="family-save" data-preview="family-preview" data-create="family-create" data-again="New worksheet" disabled>Save PDF</button>
+        <button class="primary" id="family-create" type="submit">Generate</button>
+        <button type="button" id="family-save" data-preview="family-preview" data-create="family-create" data-again="Shuffle again" disabled>Save PDF</button>
       </div>
     </fieldset>
     <p id="family-status" class="status mt-3 mb-0" role="status"></p>
@@ -110,10 +124,10 @@
 <script src="assets/generated/reader-cards.63420fdb78d1.js"></script>
 <script src="assets/generated/reader-pictures.1cf63a4e93d6.js"></script>
 <script src="assets/generated/pdf.8c7c9d687e93.js"></script>
-<script src="assets/generated/letter-families.0fd08e6d7d3a.js"></script>
+<script src="assets/generated/letter-families.7dc7ff074d01.js"></script>
 <script src="assets/generated/settings.4b71733c499f.js"></script>
-<script src="assets/generated/analytics.80c3cd888504.js"></script><script src="assets/generated/app-shell.c8538d96536c.js"></script>
+<script src="assets/generated/analytics.da02633f21a9.js"></script><script src="assets/generated/app-shell.c8538d96536c.js"></script>
 <script src="assets/generated/adminlte.min.c0126e88bd3f.js"></script>
-<script src="assets/generated/version.7153f17b93bb.js"></script>
+<script src="assets/generated/version.389d0385c59b.js"></script>
 </body>
 </html>

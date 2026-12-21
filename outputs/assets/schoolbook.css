@@ -1,3 +1,35 @@
+@media print {
+  .gw-install-banner, .gw-install-help, .gw-offline {display:none!important}
+}
+@media screen {
+  .gw-offline {margin:12px 8px 24px;padding:16px 0;border-top:1px solid var(--gw-border);font-size:14px;color:var(--gw-text)}
+  .gw-offline .gw-install {width:100%;margin-bottom:12px;font-size:15px}
+  .gw-offline summary {padding:8px 0;font-weight:600;color:var(--gw-link);cursor:pointer}
+  .gw-offline small,.gw-storage {display:block;color:var(--gw-muted);white-space:pre-line;line-height:1.6}
+  .gw-offline small {margin-top:4px}
+  .gw-offline details button,.gw-install-banner .gw-dismiss {
+    padding:8px 0;background:none;border:0;border-radius:4px;color:var(--gw-link);box-shadow:none;
+    min-height:40px;font:inherit;display:block;text-align:left
+  }
+  .gw-offline details button:hover {text-decoration:underline}
+  .gw-offline details button:disabled {color:var(--gw-muted);cursor:default}
+  .gw-install-help {width:min(92vw,410px);padding:24px;border:1px solid var(--gw-border);
+    border-radius:16px;background:var(--gw-surface);color:var(--gw-text)}
+  .gw-install-help h2 {font:700 24px var(--book-title)}
+  .gw-install-help::backdrop {background:#0f1e3390}
+  .gw-install-banner {display:flex;align-items:center;gap:14px;border:1px solid var(--gw-border);
+    border-radius:12px;padding:10px 14px;margin:18px 0;background:var(--gw-surface);color:var(--gw-text)}
+  .gw-install-banner img {border-radius:9px}
+  .gw-install-banner div {margin-right:auto;line-height:1.35}
+  .gw-install-banner span {display:block;color:var(--gw-muted);font-size:14px}
+  .gw-install-banner .gw-dismiss {text-align:center;font-size:24px;min-width:36px;padding:0}
+  .gw-install-banner .btn {white-space:nowrap;font-size:15px}
+  @media(max-width:560px) {
+    .gw-install-banner {gap:6px;padding:10px}
+    .gw-install-banner strong,.gw-install-banner img {display:none}
+    .gw-install-banner .btn {padding:8px}
+  }
+}
 /* Screen-only styles keep the worksheet itself and its print dimensions intact. */
 @media screen {
   html[data-bs-theme=light]:has(.schoolbook) {

@@ -5,9 +5,17 @@
 !feedback/*.py
 !scripts/
 !scripts/stamp-version.cjs
+!scripts/offline-worker.js
 !outputs/
 !outputs/*.html
+!outputs/app.webmanifest
 !outputs/assets/
+!outputs/assets/gw-*.png
+!outputs/assets/worksheet-mark.svg
+!outputs/assets/bible-1912/
+!outputs/assets/bible-1912/**
+!outputs/assets/songs/
+!outputs/assets/songs/**
 !outputs/assets/*.js
 !outputs/assets/*.css
 !outputs/assets/*LICENSE.txt

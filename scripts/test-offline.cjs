@@ -113,6 +113,15 @@ async function run(browser,origin) {
     await p.waitForFunction(() => document.querySelector('main') && document.fonts.status === 'loaded');
     if (pdf[name]) {
       const [create,save] = pdf[name];
+      if (name === 'handwriting-worksheet-generator' || name === 'alphabet-handwriting') {
+        const alphabet = name === 'alphabet-handwriting';
+        const family = alphabet ? 'HandschriftTraceDashed' : 'HandschriftTrace';
+        if (!alphabet) await p.fill('#source','Die Blume ist schön. Äpfel, Wörter und Füße.');
+        await p.selectOption('#hand-font',family);
+        await p.waitForFunction(font => [...document.fonts].some(face => face.family === font && face.status === 'loaded')
+          && document.querySelector('#pages svg text[font-family="'+font+'"]'),family);
+        if (!alphabet) assert.match(await p.inputValue('#encoded'),/Die\$ Blume\$ #ist <ön\$/);
+      }
       if (name === 'text-converter') await p.fill('#input','Ein kleiner Test mit Äpfeln und Wasser.');
       if (create) await p.click('#'+create);
       if (name === 'packet-builder') {

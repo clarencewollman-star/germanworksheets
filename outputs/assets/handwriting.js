@@ -1,5 +1,8 @@
+// A tracing path exists for each of these characters, including the joining forms.
+const traceCharacters=new Set(" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÄÖÜäöüß#$<`+ïØàí|óõøÙçéæèúÛ0123456789.,:;!?-'’‘´()/\"“”„‚…\u00a0");
 const handFont=document.getElementById('hand-font');
-function handwritingConvert(text){return handFont.value==='Handschrift'?convertHandschrift(text):convert(text)}
+function usesHandschrift(){return handFont.value.startsWith('Handschrift')}
+function handwritingConvert(text){return usesHandschrift()?convertHandschrift(text):convert(text)}
 handFont.addEventListener('change',()=>{
  if(source)encoded.value=handwritingConvert(source.value);
  document.fonts.load('26px '+handFont.value).then(render);
@@ -47,7 +50,7 @@ function practiceLetters(){
 }
 const includeOriginal=document.getElementById('include-original');
 const originalFont=document.getElementById('original-font');
-const originalPassageEncoders={Hand:convert,Handschrift:convertHandschrift,Fraktur:convertFraktur};
+const originalPassageEncoders={Hand:convert,Handschrift:convertHandschrift,HandschriftTrace:convertHandschrift,HandschriftTraceDashed:convertHandschrift,Fraktur:convertFraktur};
 function includesOriginalPassage(){return worksheetType?.value==='missing'&&includeOriginal.checked}
 function originalPassageFont(){return originalFont.value==='worksheet'?handFont.value:originalFont.value}
 const orientation=document.getElementById('orientation');
@@ -128,14 +131,14 @@ for(const key of Object.keys(presets)){
 }
 const widths={"\u0000": 0, "\r": 500, " ": 504, "!": 507, "\"": 591, "#": 154, "$": 200, "%": 838, "&": 733, "'": 292, "(": 723, ")": 557, "*": 605, "+": 421, ",": 374, "-": 524, ".": 220, "/": 731, "0": 510, "1": 436, "2": 519, "3": 485, "4": 548, "5": 519, "6": 494, "7": 476, "8": 529, "9": 488, ":": 312, ";": 397, "<": 939, "=": 1059, ">": 688, "?": 658, "@": 685, "A": 836, "B": 796, "C": 734, "D": 746, "E": 615, "F": 630, "G": 692, "H": 338, "I": 662, "J": 672, "K": 771, "L": 711, "M": 1305, "N": 910, "O": 550, "P": 701, "Q": 722, "R": 910, "S": 597, "T": 656, "U": 966, "V": 991, "W": 1359, "X": 819, "Y": 1030, "Z": 591, "[": 647, "\\": 788, "]": 598, "^": 750, "_": 863, "`": 488, "a": 572, "b": 477, "c": 291, "d": 439, "e": 465, "f": 341, "g": 603, "h": 332, "i": 296, "j": 301, "k": 550, "l": 392, "m": 764, "n": 526, "o": 445, "p": 493, "q": 573, "r": 520, "s": 408, "t": 487, "u": 526, "v": 653, "w": 833, "x": 515, "y": 655, "z": 483, "{": 691, "|": 630, "}": 833, "~": 836, "\u00a0": 630, "\u00a4": 770, "\u00a7": 637, "\u00a9": 850, "\u00aa": 783, "\u00ab": 796, "\u00ae": 808, "\u00b0": 1083, "\u00b2": 591, "\u00b4": 796, "\u00b5": 983, "\u00b6": 883, "\u00bb": 744, "\u00bc": 861, "\u00bd": 874, "\u00be": 859, "\u00c4": 836, "\u00d4": 446, "\u00d5": 704, "\u00d6": 550, "\u00d8": 520, "\u00d9": 597, "\u00db": 532, "\u00dc": 989, "\u00dd": 372, "\u00df": 705, "\u00e0": 683, "\u00e1": 477, "\u00e4": 574, "\u00e6": 963, "\u00e7": 557, "\u00e8": 1359, "\u00e9": 731, "\u00ea": 515, "\u00ed": 700, "\u00ef": 397, "\u00f3": 646, "\u00f5": 550, "\u00f6": 446, "\u00f8": 550, "\u00fa": 446, "\u00fc": 526, "\u2014": 1025, "\u2018": 655, "\u2019": 296, "\u201a": 374, "\u201c": 591, "\u201d": 591, "\u201e": 627, "\u2020": 780, "\u2022": 244, "\u2026": 814, "\u2030": 1076, "\u20ac": 684}, supported=new Set(Object.keys(widths));
 // Manual conventions inferred from the user's examples; editable for word-specific choices.
-function width(text,pt){return [...text].reduce((sum,ch)=>sum+((handFont.value==='Handschrift'?handschriftWidths:widths)[ch]??600),0)*pt/1000}
+function width(text,pt){return [...text].reduce((sum,ch)=>sum+((usesHandschrift()?handschriftWidths:widths)[ch]??600),0)*pt/1000}
 function writingArea(){
  const {w,h}=pageDimensions();
  return GermanPDF.worksheetArea(w,h,{folded:foldedBooklet()});
 }
 // Keep the ink clear of both the punch margin and the slant guide.
 function writingStart(pt){
- const guideEnd=handFont.value==='Handschrift'?28+pt*(.214*.72+.08+.981*.62):32+pt*.597;
+ const guideEnd=usesHandschrift()?28+pt*(.214*.72+.08+.981*.62):32+pt*.597;
  return Math.max(writingArea().left,guideEnd);
 }
 const passageMeasure=document.createElement('canvas').getContext('2d');
@@ -417,7 +420,7 @@ window.addEventListener('beforeprint',()=>{
 window.addEventListener('afterprint',()=>document.getElementById('booklet-sheets')?.remove());
 
 function drawWritingGuides(svg,pageWidth,baseline,pt){
- const isHandschrift=handFont.value==='Handschrift';
+ const isHandschrift=usesHandschrift();
  const blue='#a4e9f8',red='#ff9297',left=24,right=pageWidth-24;
  const top=baseline-pt*(isHandschrift?.6:.8),bottom=baseline+pt*(isHandschrift?.381:.466),mid=baseline-pt*(isHandschrift?.214:.31);
  for(const [y,color,dash] of [[top,blue,false],[mid,blue,true],[baseline,red,false],[bottom,blue,false]]){
@@ -439,7 +442,7 @@ function drawWorksheetText(svg,text,x,y,pt,fill,family=handFont.value||'Hand'){
 }
 
 function writingLayout(pt){
- const isHandschrift=handFont.value==='Handschrift';
+ const isHandschrift=usesHandschrift();
  const area=writingArea();
  const booklet=foldedBooklet();
  // Leave clearance for letters that rise slightly above the top guide.
@@ -563,7 +566,8 @@ function render(){
  const practiceRows=alphabetPractice()?alphabetPracticeRows(pt,blanks):null;
  const text=practiceRows?practiceRows.map(row=>row.text).join('\n'):
   (omitWords?handwritingConvert(source.value):encoded.value);
- const alphabet=handFont.value==='Handschrift'?new Set(Object.keys(handschriftWidths)):supported;
+ const alphabet=handFont.value.startsWith('HandschriftTrace')?traceCharacters:
+  usesHandschrift()?new Set(Object.keys(handschriftWidths)):supported;
  const missing=[...new Set([...text].filter(ch=>!alphabet.has(ch)&&!['\n','\r','\t'].includes(ch)))];
  if(fitSize)fitSize.hidden=true;
  size.removeAttribute('aria-invalid');
@@ -664,6 +668,7 @@ document.fonts.load('26px '+handFont.value).then(()=>{
  render();
 }).catch(()=>{status.textContent='The handwriting font could not load. Reopen the file in Edge or Chrome.'});
 async function exportHandwritingPages(){
+ await document.fonts.load('26px '+handFont.value);
  if(includesOriginalPassage())await document.fonts.load('22px '+originalPassageFont());
  await document.fonts.ready;
  render();

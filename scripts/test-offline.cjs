@@ -115,6 +115,41 @@ async function run(browser,origin) {
       const [create,save] = pdf[name];
       if (name === 'handwriting-worksheet-generator' || name === 'alphabet-handwriting') {
         const alphabet = name === 'alphabet-handwriting';
+          await p.selectOption('#hand-font','Fraktur');
+          await p.waitForFunction(() => document.fonts.check('40px Handschrift') &&
+            document.fonts.check('24px Fraktur') && document.querySelector('#pages text[font-family="Fraktur"]'));
+          assert.equal(await p.locator('#pages text[font-family="Fraktur"]').first().getAttribute('font-size'),'24');
+          assert(await p.evaluate(() => {
+            const lines = [...document.querySelectorAll('#pages svg:first-child line')];
+            const baseline = lines.find(line=>line.getAttribute('stroke')==='#ff9297');
+            const middle = lines.find(line=>line.hasAttribute('stroke-dasharray'));
+            return Math.abs(baseline.getAttribute('y1')-middle.getAttribute('y1')-40*.214)<.001;
+          }), 'Medium keeps 40 pt Handschrift guides with 24 pt Fraktur');
+          await p.selectOption('#copy-rows','2');
+          if (!alphabet) await p.fill('#source','Die Blume ist schön. '.repeat(14));
+          assert(await p.evaluate(() => [...document.querySelectorAll('#pages svg')].every(svg => {
+            const examples = [...new Set([...svg.querySelectorAll('text[font-family="Fraktur"]')].map(el=>+el.getAttribute('y')))];
+            const guides = [...svg.querySelectorAll('line[stroke="#ff9297"]')].map(el=>+el.getAttribute('y1'));
+            return examples.length && guides.length===examples.length*2 &&
+              examples.every((y,i)=>y<guides[2*i] && (!i||y>guides[2*i-1]));
+          })), 'Each Fraktur example needs two writing rows on the same page');
+          if (!alphabet) {
+            assert(await p.evaluate(() => {
+              const pt=Number(fontSize.value), limit=writingArea().right-writingStart(pt);
+              const lines=wrap(source.value,pt);
+              return lines.join(' ')===source.value.trim() && lines.every(line=>
+                scriptBox(convertHandschrift(line),pt).width*1.2<=limit && frakturBox(line,pt).width<=limit);
+            }), 'Fraktur line must allow room for Handschrift');
+            await p.fill('#source','Der Schmetterling fliegt.');
+            await p.click('button[value="missing"]');
+            assert(await p.evaluate(() => {
+              const line=document.querySelector('.missing-word-line');
+              return +line.getAttribute('x2')-line.getAttribute('x1')>=
+                scriptBox(convertHandschrift('Schmetterling'),Number(fontSize.value)).width*1.25-.01;
+            }), 'Missing words need handwritten answer space');
+            await p.click('button[value="trace"]');
+          }
+          await download(p,save);
         const family = alphabet ? 'HandschriftTraceDashed' : 'HandschriftTrace';
         if (!alphabet) await p.fill('#source','Die Blume ist schön. Äpfel, Wörter und Füße.');
         await p.selectOption('#hand-font',family);
@@ -174,19 +209,41 @@ async function run(browser,origin) {
   await offline(c,true);
   assert((await p.goto(origin+'/')).fromServiceWorker());
   await state('Using offline');
-  newHome = fs.readFileSync(path.join(root,'index.html'),'utf8').replace('<body>','<body data-updated="yes">');
+  // Leave both the old homepage and a real edited worksheet open during an upgrade.
+  const worksheet = await c.newPage();
+  await worksheet.goto(origin+'/handwriting-worksheet-generator.html');
+  const draft = 'Meine Zeile bleibt hier.';
+  await worksheet.fill('#source',draft);
+  await worksheet.evaluate(() => { window.draftWasOpen = true; });
+  const oldStyle = entries.find(([url])=>url.includes('/generated/home.'));
+  newHome = fs.readFileSync(path.join(root,'index.html'),'utf8')
+    .replace('<body>','<body data-updated="yes">')
+    .replace(/<link[^>]+href="assets\/generated\/home\.[^"]+"[^>]*>/,'');
+  assert(!newHome.includes(oldStyle[0].slice(1)));
   const updated = [first[0],createHash('sha256').update(newHome).digest('hex'),Buffer.byteLength(newHome)];
-  revision = worker.replace(JSON.stringify(first), JSON.stringify(updated));
+  const oldRelease = JSON.parse(worker.split(';')[0].slice('const release = '.length));
+  const changed = {...oldRelease,version:'99.0.1',entries:entries.filter(row=>row!==oldStyle).map(row=>row===first?updated:row)};
+  revision = worker.replace(JSON.stringify(oldRelease), JSON.stringify(changed));
   await offline(c,false);
-  await state('Update ready');
+  await p.waitForFunction(() => document.querySelector('.gw-offline small').textContent==='Version 99.0.1');
+  await state('Available offline');
+  assert.equal(await p.locator('.gw-update-notice').count(),0);
+  assert(!/close all|update ready/i.test(await p.locator('.gw-offline').textContent()));
   assert.equal(await p.locator('body').getAttribute('data-updated'),null);
-  assert.equal(await p.evaluate(async () => (await (await fetch('/')).text()).includes('data-updated')),false);
+  assert.equal(await p.evaluate(async () => (await (await fetch('/')).text()).includes('data-updated')),true);
   assert.equal(hits['/assets/bible-1912/1.js'],1);
-  await p.close();
+  await offline(c,true);
+  assert(await worksheet.evaluate(() => window.draftWasOpen));
+  assert.equal(await worksheet.inputValue('#source'),draft);
+  await download(worksheet,'print');
+  assert(await p.evaluate(async url => (await fetch(url)).ok,oldStyle[0]));
   const next = await c.newPage();
-  await next.goto(origin);
+  assert((await next.goto(origin)).fromServiceWorker());
   await next.waitForFunction(async () => !(await navigator.serviceWorker.ready).waiting);
   assert.equal(await next.locator('body').getAttribute('data-updated'),'yes');
+  await worksheet.close();
+  await p.close();
+  await offline(c,false);
   await next.click('.gw-menu');
   await next.click('.gw-offline summary');
   next.once('dialog', d=>d.accept());
@@ -199,7 +256,7 @@ async function run(browser,origin) {
   await next.click('.gw-offline summary');
   await next.click('.gw-check');
   await next.waitForFunction(() => document.querySelector('.gw-offline [role=status]').textContent.includes('Available offline'));
-  console.log('PASS bad update fallback, deferred activation and storage opt-out / re-enable');
+  console.log('PASS bad update fallback, automatic activation with an open worksheet and storage opt-out / re-enable');
   await next.close();
   await offline(c,true);
   const fresh = await c.newPage();
@@ -211,6 +268,9 @@ async function run(browser,origin) {
   console.log('PASS reopen offline after closing every tab');
   await offline(c,false);
   await c.close();
+  // Use the real homepage and stylesheet for the separate mobile layout check.
+  newHome = undefined;
+  revision = '';
   const mobile = await browser.newContext({viewport:{width:375,height:812}, isMobile:true,
     userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15 Safari/604.1'});
   const phone = await mobile.newPage();

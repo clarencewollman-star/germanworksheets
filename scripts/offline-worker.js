@@ -1,6 +1,5 @@
 // stamp-version.cjs prepends the exact public files for this release.
-// One cache, content-addressed entries. The active worker keeps its own index
-// until the complete replacement activates after the last old tab closes.
+// One cache, content-addressed entries. Switch only after every file verifies.
 const store = 'gw-public-v1';
 const files = new Map(release.entries.map(([path, hash, bytes, proxyHash]) =>
   [path, {hash, bytes, proxyHash, key: location.origin + path + '?gw=' + hash + '&bytes=' + bytes +
@@ -66,7 +65,7 @@ function build(cache) {
 }
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(store).then(build));
+  event.waitUntil(caches.open(store).then(build).then(() => self.skipWaiting()));
 });
 
 async function status() {
@@ -82,7 +81,20 @@ self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(store);
     const keep = new Set([stamp, ...Array.from(files.values(), f => f.key)]);
-    for (const key of await cache.keys()) if (!keep.has(key.url)) await cache.delete(key);
+    const stale = (await cache.keys()).filter(key => !keep.has(key.url));
+    // A page may still be loading when control changes. Keep the previous
+    // pages' immutable scripts and styles for one upgrade, but never old HTML.
+    const previousAssets = new Set();
+    for (const key of stale) {
+      if (!new URL(key.url).pathname.endsWith('.html')) continue;
+      const html = await (await cache.match(key))?.text();
+      for (const [asset] of (html || '').matchAll(/assets\/generated\/[\w.-]+\.[a-f0-9]{12}\.(?:js|css)/g)) {
+        previousAssets.add('/' + asset);
+      }
+    }
+    for (const key of stale) {
+      if (!previousAssets.has(new URL(key.url).pathname)) await cache.delete(key);
+    }
     await self.clients.claim();
     await status();
   })());
@@ -115,6 +127,11 @@ self.addEventListener('fetch', event => {
   }
   // Query parameters such as packet=1 belong to the page, not its file.
   const file = files.get(aliases[url.pathname] || url.pathname);
+  if (!file && /^\/assets\/generated\/[\w.-]+\.[a-f0-9]{12}\.(js|css)$/.test(url.pathname)) {
+    event.respondWith(caches.match(request, {cacheName:store, ignoreSearch:true})
+      .then(hit => hit || fetch(request)));
+    return;
+  }
   if (!file) return;
   event.respondWith(serve(file, request));
 });

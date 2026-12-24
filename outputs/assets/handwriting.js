@@ -1,11 +1,26 @@
 // A tracing path exists for each of these characters, including the joining forms.
 const traceCharacters=new Set(" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÄÖÜäöüß#$<`+ïØàí|óõøÙçéæèúÛ0123456789.,:;!?-'’‘´()/\"“”„‚…\u00a0");
 const handFont=document.getElementById('hand-font');
-function usesHandschrift(){return handFont.value.startsWith('Handschrift')}
-function handwritingConvert(text){return usesHandschrift()?convertHandschrift(text):convert(text)}
+const copyRows=document.getElementById('copy-rows');
+const copyNote=document.getElementById('copy-note');
+const isFraktur=()=>handFont.value==='Fraktur';
+const copyPractice=()=>isFraktur()&&worksheetType?.value!=='missing';
+function usesHandschrift(){return isFraktur()||handFont.value.startsWith('Handschrift')}
+// Keep the German spelling through wrapping. The model and the student's
+// writing have different ligatures, word endings and joining strokes.
+function handwritingConvert(text){
+ if(isFraktur())return text.normalize('NFC');
+ return usesHandschrift()?convertHandschrift(text):convert(text);
+}
+function loadWritingFonts(){
+ const families=isFraktur()?['Fraktur','Handschrift']:[handFont.value];
+ return Promise.all(families.map(family=>document.fonts.load('26px '+family)));
+}
 handFont.addEventListener('change',()=>{
  if(source)encoded.value=handwritingConvert(source.value);
- document.fonts.load('26px '+handFont.value).then(render);
+ syncFontOptions();
+ printButton.disabled=true;
+ loadWritingFonts().then(render);
 });
 
 const source=document.getElementById('source'),encoded=document.getElementById('encoded'),size=document.getElementById('size'),pages=document.getElementById('pages'),status=document.getElementById('status'),warning=document.getElementById('warning'),printButton=document.getElementById('print');
@@ -42,8 +57,9 @@ function showModes(select){
  label.hidden=select!==alphabetLetter;
  select.after(group);
  sync();
+ return group;
 }
-if(worksheetType)showModes(worksheetType);
+const worksheetModes=worksheetType&&showModes(worksheetType);
 if(alphabetLetter)showModes(alphabetLetter);
 function practiceLetters(){
  return alphabetChoices.filter(choice=>alphabetLetter.value==='all'||choice.checked).map(choice=>choice.value);
@@ -92,6 +108,20 @@ const traceShade=document.getElementById('trace-shade');
 try{const savedShade=localStorage.getItem('handwriting-trace-shade');if(['#dedede','#b8b8b8','#909090','#606060','#202020'].includes(savedShade))traceShade.value=savedShade}catch{}
 traceShade.addEventListener('change',()=>{try{localStorage.setItem('handwriting-trace-shade',traceShade.value)}catch{}render()});
 const repeatCount=document.getElementById('repeat-count'),blankGuides=document.getElementById('blank-guides');
+function writingRows(){return Number((copyPractice()?copyRows:blankGuides).value)}
+function syncFontOptions(){
+ copyRows.parentElement.hidden=!copyPractice();
+ blankGuides.parentElement.hidden=copyPractice();
+ traceShade.parentElement.hidden=isFraktur();
+ copyNote.hidden=!isFraktur();
+ copyNote.textContent=copyPractice()?'Read the Fraktur model and copy it in Handschrift on the lines below.':'Fill in the missing words in Handschrift on the red lines.';
+ if(worksheetType){
+  const label=isFraktur()?'Copy all words':'Trace all words';
+  worksheetType.querySelector('[value="trace"]').textContent=label;
+  worksheetModes.querySelector('[value="trace"]').textContent=label;
+  document.getElementById('handwriting-codes').hidden=worksheetType.value!=='trace'||isFraktur();
+ }
+}
 const presetDefaults={small:30,medium:40,large:50};
 const presets={...presetDefaults};
 const presetStorageKey='handwriting-size-presets:v2';
@@ -143,10 +173,23 @@ function writingStart(pt){
 }
 const passageMeasure=document.createElement('canvas').getContext('2d');
 passageMeasure.fontKerning='none';
-function writingBox(text,pt){
- passageMeasure.font=pt+'px '+handFont.value;
+// Fraktur lowercase is much taller than Handschrift at equal point sizes.
+// Scale only the printed example. The student's guides and answers stay full size.
+const modelSize=pt=>pt*.6;
+function scriptBox(text,pt){
+ passageMeasure.font=pt+'px '+(isFraktur()?'Handschrift':handFont.value);
  const box=GermanPDF.textBox(passageMeasure,text);
  return {inset:box.inset,width:Math.max(box.width,box.inset+width(text,pt))};
+}
+function frakturBox(text,pt){
+ passageMeasure.font=modelSize(pt)+'px Fraktur';
+ return GermanPDF.textBox(passageMeasure,convertFraktur(text));
+}
+function writingBox(text,pt){
+ if(!isFraktur())return scriptBox(text,pt);
+ const handwriting=scriptBox(convertHandschrift(text),pt);
+ const model=frakturBox(text,pt);
+ return {inset:model.inset,width:Math.max(model.width,handwriting.width*1.2)};
 }
 const referencePattern=/^(?:[1-4]\.?\s*)?[\p{L}\p{M}][\p{L}\p{M} .-]*\s+\d+:\d+(?:[-–]\d+)?(?:,\s*\d+(?:[-–]\d+)?)*$/u;
 // A single pasted line break is a space in booklets. Preserve blank lines and
@@ -201,18 +244,20 @@ function worksheetRows(lines,repeats,blanks){
 function alphabetPracticeRows(pt,blanks){
  const letters=practiceLetters();
  const availableWidth=writingArea().right-writingStart(pt);
- const spaceWidth=width(' ',pt);
+ const spaceWidth=width(' ',pt)*(isFraktur()?1.2:1);
  const rows=[];
  for(const letter of letters){
   const forms=alphabetCase.value==='both'?[letter,letter.toLowerCase()]:
    [alphabetCase.value==='lower'?letter.toLowerCase():letter];
   const model=forms.map(handwritingConvert).join(' ');
-  let copies=Math.max(1,Math.floor((availableWidth+spaceWidth)/(width(model,pt)+spaceWidth)));
+  const modelWidth=isFraktur()?writingBox(model,pt).width:width(model,pt);
+  if(isFraktur()&&modelWidth>availableWidth)return {tooWide:model};
+  let copies=Math.max(1,Math.floor((availableWidth+spaceWidth)/(modelWidth+spaceWidth)));
   while(copies>1 && writingBox(Array(copies).fill(model).join(' '),pt).width>availableWidth)copies--;
-  rows.push({text:Array(copies).fill(model).join(' '),guide:true});
+  rows.push({text:Array(copies).fill(model).join(' '),guide:true,model,copies});
   for(let blank=0;blank<blanks;blank++)rows.push({text:'',guide:true});
  }
- if(alphabetLetter.value==='all'&&!foldedBooklet())rows.length-=blanks;
+ if(alphabetLetter.value==='all'&&!foldedBooklet()&&!copyPractice())rows.length-=blanks;
  return rows;
 }
 
@@ -230,10 +275,13 @@ function missingWordRows(passage,pt){
    // Wrap a whole token so quotation marks and other punctuation stay with its word.
    const tokenParts=token.match(wordParts).map(part=>{
     const text=handwritingConvert(part);
-    const {width:advance,inset}=writingBox(text,pt);
     if(/^\p{L}/u.test(part)&&++wordNumber%2===0){
+     const {width:advance}=scriptBox(isFraktur()?convertHandschrift(text):text,pt);
      return {advance:Math.max(pt*1.8,advance*1.25)};
     }
+    // Keep the punctuation against the printed word. Only the red blanks
+    // need the extra room for the student's handwriting.
+    const {width:advance,inset}=isFraktur()?frakturBox(text,pt):scriptBox(text,pt);
     return {advance,text,inset};
    });
    const tokenWidth=tokenParts.reduce((sum,part)=>sum+part.advance,0);
@@ -258,6 +306,7 @@ function missingWordRows(passage,pt){
 }
 
 function preparePassage(text,pt,omitWords){
+ if(alphabetPractice())return alphabetPracticeRows(pt,writingRows());
  if(omitWords){
   const exercise=missingWordRows(source.value,pt);
   if(exercise.error||exercise.tooWide)return exercise;
@@ -351,7 +400,7 @@ function drawBookletCover(svg,w,h){
  lines.forEach((line,i)=>centered(line,h*.33+(i-(lines.length-1)/2)*size*1.16,size,serif));
  const pt=w*.115,baseline=h*.56;
  drawWritingGuides(svg,w,baseline,pt);
- centered(handwritingConvert('Aa Bb Cc'),baseline,pt,handFont.value);
+ centered(isFraktur()?convertFraktur('Aa Bb Cc'):handwritingConvert('Aa Bb Cc'),baseline,isFraktur()?modelSize(pt):pt,handFont.value);
  const name=bookletName.value.trim();
  if(name){
   passageMeasure.font='20px Arial';
@@ -441,19 +490,45 @@ function drawWorksheetText(svg,text,x,y,pt,fill,family=handFont.value||'Hand'){
  svg.append(node('text',{x,y,'font-family':family,'font-size':pt,fill,'font-kerning':'none','font-variant-ligatures':'none'},text));
 }
 
+function drawModel(svg,text,x,baseline,pt){
+ if(isFraktur())drawWorksheetText(svg,convertFraktur(text),x,baseline,modelSize(pt),'#202020');
+ else drawWorksheetText(svg,text,x,baseline,pt,traceShade.value);
+}
+
+function drawCopyRow(svg,row,baseline,pt){
+ const left=writingStart(pt);
+ if(!row.model){
+  drawModel(svg,row.text,left+writingBox(row.text,pt).inset,baseline,pt);
+  return;
+ }
+ // Space the alphabet examples over the writing line, keeping each case
+ // pair together even when the printed letters are particularly narrow.
+ const slot=(writingArea().right-left)/row.copies;
+ const {inset}=frakturBox(row.model,pt);
+ const cue=measureFrakturCapitalCue(passageMeasure,row.model,modelSize(pt));
+ for(let j=0;j<row.copies;j++){
+  const x=left+j*slot+inset;
+  drawModel(svg,row.model,x,baseline,pt);
+  if(cue){
+   const right=x+passageMeasure.measureText(row.model).actualBoundingBoxRight;
+   drawWorksheetText(svg,cue.text,right+cue.gap,baseline-pt*.04,modelSize(pt)*.36,'#202020');
+  }
+ }
+}
+
 function writingLayout(pt){
  const isHandschrift=usesHandschrift();
  const area=writingArea();
  const booklet=foldedBooklet();
  // Leave clearance for letters that rise slightly above the top guide.
- const firstBaseline=area.top+(booklet?5:30)+pt*(isHandschrift?.6:.8);
+ const firstBaseline=area.top+(booklet?5:30)+pt*(isFraktur()?.73:isHandschrift?.6:.8);
  const lastBaseline=area.bottom-pt*.55;
  const pitch=pt*(isHandschrift?1.25:1.6);
  // Preserve a practice row when it fits by trimming only the gap between guides.
  const span=lastBaseline-firstBaseline;
  const capacity=Math.floor(span/(pitch*.97))+1;
  // Use complete example/practice groups, sharing leftover space between rows.
- const groupSize=booklet?1+Number(blankGuides.value):1;
+ const groupSize=booklet||isFraktur()?1+writingRows():1;
  const perPage=capacity-capacity%groupSize;
  const step=Math.min(booklet?pitch*1.2:pitch,span/(perPage-1));
  const inset=booklet?(span-step*(perPage-1))/2:0;
@@ -464,22 +539,31 @@ function renderTracing(lines,pt,pageWidth,pageHeight,label='Tracing worksheet',f
  const {firstBaseline,step,perPage,groupSize}=writingLayout(pt);
  if(fillPage){
   if(lines.length<perPage)lines=Array.from({length:perPage},(_,index)=>lines[index%lines.length]);
-  else if(!foldedBooklet())while(!lines.at(-1).text)lines.pop();
+  else if(!foldedBooklet()&&!copyPractice())while(!lines.at(-1).text)lines.pop();
  }
  let offset=0;
  while(offset<lines.length){
   // A page break already separates paragraphs, even on a one-example page.
-  if(foldedBooklet()&&!lines[offset].guide){offset++;continue}
+  if((foldedBooklet()||copyPractice())&&!lines[offset].guide){offset++;continue}
   const svg=worksheetPage(pageWidth,pageHeight,label);
   for(let i=0;i<perPage;i++){
+   if(copyPractice()&&offset>=lines.length)break;
    const row=lines[offset]||{text:'',guide:true};
    // Empty paragraphs can leave fewer than a full group of rows on this page.
    if(row.text&&i+groupSize>perPage)break;
+   // Don't leave a Bible reference on its own when two groups fit.
+   if(copyPractice()&&i>0&&i+2*groupSize>perPage&&row.text&&
+      referencePattern.test(lines[offset+groupSize]?.text||''))break;
    offset++;
    if(!row.guide)continue;
    const baseline=firstBaseline+i*step;
+   if(copyPractice()&&row.text){
+    // Tie each model visually to the first writing row beneath it.
+    drawCopyRow(svg,row,baseline+step-pt*.98,pt);
+    continue;
+   }
    drawWritingGuides(svg,pageWidth,baseline,pt);
-   drawWorksheetText(svg,row.text,writingStart(pt)+writingBox(row.text,pt).inset,baseline,pt,traceShade.value);
+   if(row.text)drawModel(svg,row.text,writingStart(pt)+writingBox(row.text,pt).inset,baseline,pt);
   }
  }
 }
@@ -519,7 +603,7 @@ function renderOriginalPassage({lines,modelSize,family},pageWidth,pageHeight){
 
 function renderMissingWords(exercise,pt,repeats,blanks,pageWidth,pageHeight){
  const {firstBaseline,lastBaseline,step,groupSize}=writingLayout(pt);
- const x=writingStart(pt),shade=traceShade.value;
+ const x=writingStart(pt);
  const referenceLines=exercise.referenceLines;
  const newPage=()=>worksheetPage(pageWidth,pageHeight,'Missing-word worksheet');
  let svg=newPage(),baseline=firstBaseline;
@@ -538,7 +622,7 @@ function renderMissingWords(exercise,pt,repeats,blanks,pageWidth,pageHeight){
    drawWritingGuides(svg,pageWidth,baseline,pt);
    for(const part of parts){
     const start=x+part.x;
-    if(part.text!==undefined)drawWorksheetText(svg,part.text,start,baseline,pt,shade);
+    if(part.text!==undefined)drawModel(svg,part.text,start,baseline,pt);
     else svg.append(node('line',{class:'missing-word-line',x1:start,x2:start+part.advance,y1:baseline,y2:baseline,stroke:'#b63238','stroke-width':1.35}));
    }
    baseline+=step;
@@ -551,7 +635,7 @@ function renderMissingWords(exercise,pt,repeats,blanks,pageWidth,pageHeight){
   for(const line of referenceLines){
    ensureRow();
    drawWritingGuides(svg,pageWidth,baseline,pt);
-   drawWorksheetText(svg,line,x+writingBox(line,pt).inset,baseline,pt,shade);
+   drawModel(svg,line,x+writingBox(line,pt).inset,baseline,pt);
    baseline+=step;
   }
  }
@@ -562,13 +646,14 @@ function render(){
  const {w:pageWidth,h:pageHeight}=pageDimensions();
  const pt=Math.max(16,Math.min(120,Number(fontSize.value)||presets.medium));
  const omitWords=worksheetType?.value==='missing';
- const blanks=Number(blankGuides.value);
+ const blanks=writingRows();
  const practiceRows=alphabetPractice()?alphabetPracticeRows(pt,blanks):null;
- const text=practiceRows?practiceRows.map(row=>row.text).join('\n'):
-  (omitWords?handwritingConvert(source.value):encoded.value);
+ const text=practiceRows?.tooWide||(practiceRows?practiceRows.map(row=>row.text).join('\n'):
+  (omitWords||isFraktur()?handwritingConvert(source.value):encoded.value));
  const alphabet=handFont.value.startsWith('HandschriftTrace')?traceCharacters:
   usesHandschrift()?new Set(Object.keys(handschriftWidths)):supported;
- const missing=[...new Set([...text].filter(ch=>!alphabet.has(ch)&&!['\n','\r','\t'].includes(ch)))];
+ const checkText=isFraktur()?convertHandschrift(text):text;
+ const missing=[...new Set([...checkText].filter(ch=>!alphabet.has(ch)&&!['\n','\r','\t'].includes(ch)))];
  if(fitSize)fitSize.hidden=true;
  size.removeAttribute('aria-invalid');
  size.removeAttribute('aria-describedby');
@@ -576,6 +661,11 @@ function render(){
  status.textContent='';
  pages.replaceChildren();
  printButton.disabled=true;
+ if(practiceRows?.tooWide){
+  if(fitSize)showFitError(practiceRows.tooWide,text,pt,false);
+  else warning.textContent='Choose a smaller size to keep the letters together.';
+  return;
+ }
  if(missing.length){
   warning.textContent='Replace these characters before printing. This font cannot show '+missing.join(' ');
   return;
@@ -600,7 +690,7 @@ function render(){
   }
   if(exercise.original)renderOriginalPassage(exercise.original,pageWidth,pageHeight);
   if(omitWords)renderMissingWords(exercise,pt,repeats,blanks,pageWidth,pageHeight);
-  else renderTracing(worksheetRows(exercise.lines,repeats,blanks),pt,pageWidth,pageHeight);
+  else renderTracing(worksheetRows(exercise.lines,repeats,blanks),pt,pageWidth,pageHeight,copyPractice()?'Fraktur copywork':'Tracing worksheet');
  }
  if(foldedBooklet())finishBooklet(pageWidth,pageHeight);
  else status.textContent=pages.children.length+' '+orientation.value+' page'+(pages.children.length===1?'':'s');
@@ -616,7 +706,7 @@ function syncWorksheetType(){
  document.getElementById('repeat-option').hidden=letters;
  document.getElementById('original-passage-option').hidden=!omitWords;
  document.getElementById('original-font-option').hidden=!includesOriginalPassage();
- document.getElementById('handwriting-codes').hidden=omitWords||letters;
+ syncFontOptions();
 }
 function refreshOriginalPassage(){
  syncWorksheetType();
@@ -659,16 +749,18 @@ if(worksheetType){
  source.addEventListener('input',()=>{encoded.value=handwritingConvert(source.value);render()});
  encoded.addEventListener('input',render);
 }
+syncFontOptions();
+copyRows.addEventListener('change',render);
 blankGuides.addEventListener('change',render);
 size.addEventListener('change',()=>{document.getElementById('custom-size').hidden=size.value!=='custom';if(size.value==='custom'){fontSize.focus();return}fontSize.value=presets[size.value];render()});
 function updateSize(value){const pt=Math.max(16,Math.min(120,Math.round(Number(value)||presets.medium)));fontSize.value=pt;size.value='custom';render()}
 fontSize.addEventListener('input',()=>{if(fontSize.value&&Number(fontSize.value)>=16&&Number(fontSize.value)<=120)updateSize(fontSize.value)});fontSize.addEventListener('change',()=>updateSize(fontSize.value));printButton.addEventListener('click',downloadWorksheetPDF);
-document.fonts.load('26px '+handFont.value).then(()=>{
+loadWritingFonts().then(()=>{
  if(source)encoded.value=handwritingConvert(source.value);
  render();
 }).catch(()=>{status.textContent='The handwriting font could not load. Reopen the file in Edge or Chrome.'});
 async function exportHandwritingPages(){
- await document.fonts.load('26px '+handFont.value);
+ await loadWritingFonts();
  if(includesOriginalPassage())await document.fonts.load('22px '+originalPassageFont());
  await document.fonts.ready;
  render();

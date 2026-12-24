@@ -49,7 +49,7 @@ Open the menu and wait for **Available offline**. Installation is optional. If y
 
 The build includes the homepage, its tool cards and their local scripts, styles and images. Add lazy dependencies to the list in `scripts/stamp-version.cjs` and include them in the Docker context. Keep large media separate from automatic downloads. The test directory, admin pages and feedback service require a connection.
 
-Each file is verified before saving. Interrupted downloads resume on reconnect or the next online visit. A complete update takes effect after all tabs and app windows close. For the offline regression test, install Playwright and Chromium, then run `node scripts/test-offline.cjs` after stamping. Set `CHROME_PATH` to use another Chrome executable.
+Each file is verified before saving. Interrupted downloads resume on reconnect or the next online visit. Once a complete update is ready, new pages use it automatically. Open worksheets stay in place until you navigate or reload. For the offline regression test, install Playwright and Chromium, then run `node scripts/test-offline.cjs` after stamping. Set `CHROME_PATH` to use another Chrome executable.
 
 ## Fonts
 

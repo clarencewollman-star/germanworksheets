@@ -1,7 +1,9 @@
 // Never interrupt work or reload automatically. Offline/local-file use is unchanged.
 (() => {
  if(!/^https?:$/.test(location.protocol)||new URLSearchParams(location.search).get('packet')==='1')return;
- if(document.querySelector('link[rel="manifest"]') && 'serviceWorker' in navigator)return;
+ // Public tools pick up the latest release on navigation, including in
+ // browsers without offline support. Never prompt a student to reload.
+ if(document.querySelector('link[rel="manifest"]'))return;
  let checking=false,shown=false;
  async function check(){
   if(checking||shown||document.visibilityState==='hidden')return;

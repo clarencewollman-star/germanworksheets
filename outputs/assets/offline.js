@@ -101,13 +101,14 @@
     try { localStorage.setItem(bannerKey,'yes'); } catch {}
   }
 
-  let ready, partial, progress = '', issue = '', waiting = false, checking = false;
+  let ready, partial, progress = '', issue = '', checking = false;
   const mb = bytes => (bytes / 1e6).toFixed(1) + ' MB';
   function render() {
     const off = disabled();
     const available = navigator.onLine ? 'Available offline' : 'Using offline files';
-    label.textContent = off ? 'Offline access off' : waiting ? 'Update ready' :
+    label.textContent = off ? 'Offline access off' :
       progress || (ready ? available : issue || 'Preparing offline access…');
+    item('small').textContent = 'Version ' + (ready?.version || window.GermanWorksheetsVersion);
     const lines = [];
     if (ready && !off) {
       lines.push(ready.tools + ' tools · ' + mb(ready.total));
@@ -115,13 +116,12 @@
     } else if (partial && !off) {
       lines.push(mb(partial.bytes) + ' of ' + mb(partial.total) + ' saved');
     }
-    if (waiting) lines.push('Close all German Worksheets tabs to use the update next time.');
-    else if (issue && (ready || off)) lines.push(issue);
+    if (issue && (ready || off)) lines.push(issue);
     if (issue === 'File mismatch') lines.push('A file on the server differs from this release. Try again in a few minutes.');
     else if (issue === 'More storage needed') lines.push('Free up space on this device and try again.');
-    else if (!off && !ready && !waiting && issue) lines.push('Reconnect to resume or try again.');
+    else if (!off && !ready && issue) lines.push('Reconnect to resume or try again.');
     storage.textContent = lines.join('\n');
-    check.disabled = checking || waiting || !!progress;
+    check.disabled = checking || !!progress;
     check.textContent = off ? 'Enable offline access' : progress ? 'Downloading…' : checking ? 'Checking…' :
       ready ? 'Check for updates' : 'Resume download';
     remove.hidden = off;
@@ -136,9 +136,8 @@
       if (!worker) return;
       worker.addEventListener('statechange', () => {
         if (disabled()) return;
-        if (worker.state === 'installed' && reg.active) waiting = true;
-        if (worker.state === 'redundant' && !waiting && !issue) issue = 'Download paused';
-        if (['installed','redundant','activated'].includes(worker.state)) progress = '';
+        if (worker.state === 'redundant' && !issue) issue = 'Download paused';
+        if (['redundant','activated'].includes(worker.state)) progress = '';
         render();
       });
     }
@@ -149,8 +148,9 @@
     const data = event.data;
     if (disabled() || data?.type !== 'gw-offline') return;
     if (data.state === 'ready') {
+      if (sw.controller && event.source !== sw.controller) return;
       ready = data;
-      if (event.source === sw.controller && !waiting && partial?.version === data.version) progress = '';
+      if (partial?.version === data.version) progress = '';
     } else if (data.state === 'loading') {
       partial = data;
       progress = (ready ? 'Updating' : 'Preparing offline access') + ' · ' + data.percent + '%';
@@ -164,7 +164,6 @@
     render();
   });
   sw.addEventListener('controllerchange', () => {
-    waiting = false;
     if (!disabled()) sw.controller?.postMessage('gw-status');
   });
   async function refresh(manual = false) {
@@ -187,15 +186,14 @@
         watch(reg);
         reg.active?.postMessage('gw-status');
         const due = Date.now() - Number(read('gw-update-check') || 0) >= 300000;
-        if (navigator.onLine && !reg.installing && !reg.waiting && (manual || due)) {
+        if (navigator.onLine && !reg.installing && (manual || due)) {
           await reg.update();
           if (!reg.installing) {
             try { localStorage.setItem('gw-update-check',String(Date.now())); } catch {}
           }
         }
       }
-      waiting = !!reg.waiting;
-      if (manual && !reg.installing && !waiting) issue = navigator.onLine ? 'Up to date' : 'Reconnect to check for updates.';
+      if (manual && !reg.installing && !reg.waiting) issue = navigator.onLine ? 'Up to date' : 'Reconnect to check for updates.';
     } catch {
       issue = ready ? 'Update check unavailable' : 'Download paused';
     } finally {
@@ -211,7 +209,6 @@
       if (reg) await reg.unregister();
       await caches.delete(store);
       ready = partial = null;
-      waiting = false;
       progress = issue = '';
     } catch { issue = 'Could not remove all offline files.'; }
     render();
@@ -224,7 +221,6 @@
     if (e.key !== optOut) return;
     ready = partial = null;
     progress = issue = '';
-    waiting = false;
     render();
     refresh();
   });
@@ -233,7 +229,7 @@
   window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   setInterval(() => {
-    if (navigator.onLine && !document.hidden && !waiting) refresh();
+    if (navigator.onLine && !document.hidden) refresh();
   }, 300000);
   render();
   refresh();
